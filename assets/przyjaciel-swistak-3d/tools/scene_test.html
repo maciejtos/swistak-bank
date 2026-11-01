@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8">
+<body style="margin:0;background:#9aa7b8">
+<script type="module">
+import { PrzyjacielSwistak } from '../src/przyjaciel_swistak.js';
+const s = new PrzyjacielSwistak(document.body, { size: 560, autoPlay: false, followCursor: false, shadow: true });
+s.pause(); window.s = s;
+const views = { front: 0, three: 38, side: 90, back: 180, three2: -38 };
+window.seek = (scene, t, o = {}) => {
+  s.player.finishNow(); s.queue.length = 0;
+  s.clock = 0; s.blink.next = 1e9;
+  if (scene && scene !== 'rest') s.player.start(scene);
+  s.followCursor = !!o.cursor; if (o.cursor) { s.cursor.x = o.cursor[0]; s.cursor.y = o.cursor[1]; s.cursor.has = true; }
+  const step = 1 / 30;
+  for (let x = 0; x < t; x += step) s.advance(step);
+  const a = (views[o.view ?? 'front'] ?? 0) * Math.PI / 180, r = o.dist ?? 4.5;
+  s.camera.position.set(Math.sin(a) * r, o.cy ?? 0.60, Math.cos(a) * r);
+  s.camera.lookAt(0, o.ty ?? 0.50, 0);
+  if (o.fov) { s.camera.fov = o.fov; s.camera.updateProjectionMatrix(); }
+  s.render();
+  window.__info = { tris: s.renderer.info.render.triangles, calls: s.renderer.info.render.calls, verts: s.model.baseMesh.geometry.attributes.position.count };
+  return s.canvas.toDataURL('image/png');
+};
+document.title = 'ready';
+</script>

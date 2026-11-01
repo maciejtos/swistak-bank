@@ -1,41 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl">
-
-<head>
-    <meta charset="UTF-8">
-    <title>Świstak Bank - panel klienta</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-    <header>
-        <h1>Świstak Bank</h1>
-    </header>
-
-    <nav>
-        <a href="panel.html">Panel</a>
-        <a href="przelew.html">Nowy przelew</a>
-        <a href="historia.html">Historia</a>
-        <a href="kantor.html">Kantor</a>
-        <a href="logowanie.html">Wyloguj się</a>
-    </nav>
-
-    <main>
-        <h2>Witaj, <span id="imie"></span></h2>
-        <p>Numer rachunku: <span id="numer-rachunku"></span></p>
-        <p>Saldo rachunku:</p>
-        <p class="saldo"><span id="saldo"></span></p>
-    </main>
-    <script src="auth.js"></script>
-    <script>
-        Auth.wymagajLogowania();
-        var k = Auth.biezacy();
-        if (k) {
-            document.getElementById("imie").textContent = (k.imie + " " + k.nazwisko).trim();
-            document.getElementById("numer-rachunku").textContent = k.rachunek;
-            document.getElementById("saldo").textContent = k.saldo.toLocaleString("pl-PL", { minimumFractionDigits: 2 }) + " zł";
-        }
-    </script>
-</body>
-
-</html>
+<html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Świstak Bank</title><link rel="stylesheet" href="style.css?v=stable-navigation-20261101"><link rel="stylesheet" href="companion.css?v=stable-navigation-20261101">
+<link rel="stylesheet" href="assets/fonts/onest.css?v=stable-navigation-20261101"></head><body><header><a class="brand-link" href="panel.html" aria-label="Świstak Bank — moje konto"><h1>Świstak Bank<span>Bankowość internetowa</span></h1></a></header><nav aria-label="Nawigacja główna"></nav><main></main><footer>Świstak Bank</footer><script src="auth.js?v=stable-navigation-20261101"></script><script src="app.js?v=stable-navigation-20261101"></script><script src="site-shell.js?v=stable-navigation-20261101"></script><script src="site-effects.js?v=stable-navigation-20261101"></script><script src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=stable-navigation-20261101"></script>
+<script src="przyjaciel_świstak.js?v=stable-navigation-20261101"></script>
+</body></html>

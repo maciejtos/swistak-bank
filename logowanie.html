@@ -1,40 +1,48 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Świstak Bank - logowanie</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
+    <link rel="stylesheet" href="style.css?v=stable-navigation-20261101">
+<link rel="stylesheet" href="companion.css?v=stable-navigation-20261101">
+<link rel="stylesheet" href="assets/fonts/onest.css?v=stable-navigation-20261101"></head>
+<body class="auth-view">
     <header>
-        <h1>Świstak Bank</h1>
+        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank — logowanie"><h1>Świstak Bank</h1></a>
     </header>
 
-    <main>
-        <h2>Logowanie</h2>
-        <form id="form-logowanie">
+    <main class="auth-main">
+        <div class="auth-heading"><p class="eyebrow">Świstak Bank / Demo</p><h2>Zaloguj się</h2><p class="page-lead">Zaloguj się, aby sprawdzić konto, zarządzać kartą i wykonać przelew.</p>
+        </div><form id="form-logowanie">
             <label for="login">Login</label>
-            <input type="text" id="login" name="login">
+            <input type="text" id="login" name="login" autocomplete="username" required>
 
             <label for="haslo">Hasło</label>
-            <input type="password" id="haslo" name="haslo">
+            <input type="password" id="haslo" name="haslo" autocomplete="current-password" required>
 
-            <p id="blad" style="color:#c0392b"></p>
+            <label class="show-password"><input type="checkbox" id="show-password">Pokaż hasło</label><p id="blad" role="status"></p>
             <button type="submit">Zaloguj się</button>
         </form>
-        <p>Nie masz konta? <a href="rejestracja.html">Załóż konto</a></p>
+        <details class="demo-help"><summary>Poznaj bank na koncie demonstracyjnym</summary><p>Dane przykładowego konta: <strong>jan.nowak</strong>, hasło <strong>jan123</strong>.</p><button type="button" class="secondary" id="fill-demo">Uzupełnij dane konta demo</button></details><p class="auth-switch">Nie masz konta? <a href="rejestracja.html">Załóż konto</a></p>
     </main>
-    <script src="auth.js"></script>
+    <script src="auth.js?v=stable-navigation-20261101"></script>
     <script>
-        Auth.wyloguj();
-        document.getElementById("form-logowanie").addEventListener("submit", function (e) {
-            e.preventDefault();
-            if (Auth.zaloguj(document.getElementById("login").value, document.getElementById("haslo").value)) {
-                window.location.href = "panel.html";
-            } else {
-                document.getElementById("blad").textContent = "Nieprawidłowy login lub hasło.";
-            }
-        });
-    </script>
+document.getElementById("show-password").addEventListener("change", function() {
+  document.querySelectorAll('input[autocomplete$="password"]').forEach((input) => input.type = this.checked ? "text" : "password");
+});
+const suggestedLogin = new URLSearchParams(location.search).get("login");
+suggestedLogin && (document.getElementById("login").value = suggestedLogin.slice(0, 160)), document.getElementById("fill-demo").addEventListener("click", () => {
+  document.getElementById("login").value = "jan.nowak", document.getElementById("haslo").value = "jan123", document.querySelector('#form-logowanie button[type="submit"]').focus();
+}), Auth.biezacy() && location.replace("panel.html"), document.getElementById("form-logowanie").addEventListener("submit", function(e) {
+  if (e.preventDefault(), Auth.zaloguj(document.getElementById("login").value, document.getElementById("haslo").value))
+    window.location.href = "panel.html";
+  else {
+    var error = document.getElementById("blad");
+    error.className = "error", error.setAttribute("role", "alert"), error.textContent = "Nie udało się zalogować. Sprawdź login i hasło.";
+  }
+});
+</script>
+<script src="site-shell.js?v=stable-navigation-20261101"></script><script src="site-effects.js?v=stable-navigation-20261101"></script><script src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=stable-navigation-20261101"></script>
+<script src="przyjaciel_świstak.js?v=stable-navigation-20261101"></script>
 </body>
 </html>

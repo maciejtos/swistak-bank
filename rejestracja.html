@@ -2,54 +2,70 @@
 <html lang="pl">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Świstak Bank - rejestracja</title>
-    <link rel="stylesheet" href="style.css">
-</head>
+    <link rel="stylesheet" href="style.css?v=stable-navigation-20261101">
+<link rel="stylesheet" href="companion.css?v=stable-navigation-20261101">
+<link rel="stylesheet" href="assets/fonts/onest.css?v=stable-navigation-20261101"></head>
 
-<body>
+<body class="auth-view">
     <header>
-        <h1>Świstak Bank</h1>
+        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank — logowanie"><h1>Świstak Bank</h1></a>
     </header>
 
-    <main>
-        <h2>Rejestracja</h2>
-        <form id="form-rejestracja">
+    <main class="auth-main">
+        <div class="auth-heading"><p class="eyebrow">Świstak Bank / Demo</p><h2>Otwórz konto</h2><p class="page-lead">Podaj swoje dane i ustaw hasło. Utworzysz konto w wersji demonstracyjnej banku.</p>
+        </div><form id="form-rejestracja">
             <label for="imie">Imię</label>
-            <input type="text" id="imie" name="imie">
+            <input type="text" id="imie" name="imie" autocomplete="given-name" maxlength="60" required>
 
             <label for="nazwisko">Nazwisko</label>
-            <input type="text" id="nazwisko" name="nazwisko">
+            <input type="text" id="nazwisko" name="nazwisko" autocomplete="family-name" maxlength="80" required>
 
             <label for="haslo">Hasło</label>
-            <input type="password" id="haslo" name="haslo">
+            <input type="password" id="haslo" name="haslo" aria-describedby="password-hint" autocomplete="new-password" minlength="6" required><small class="field-hint" id="password-hint">Hasło musi mieć co najmniej 6 znaków.</small>
 
-            <label for="haslo2">Powtórz hasło</label>
-            <input type="password" id="haslo2" name="haslo2">
+            <label for="haslo2">Potwierdź hasło</label>
+            <input type="password" id="haslo2" name="haslo2" autocomplete="new-password" minlength="6" required>
 
-            <p id="komunikat"></p>
-            <button type="submit">Załóż konto</button>
+            <label class="show-password"><input type="checkbox" id="show-password">Pokaż hasło</label><p id="komunikat" role="status"></p>
+            <button type="submit">Otwórz konto</button>
         </form>
-        <p>Masz już konto? <a href="logowanie.html">Zaloguj się</a></p>
+        <p class="auth-switch">Masz już konto? <a href="logowanie.html">Zaloguj się</a></p>
     </main>
-    <script src="auth.js"></script>
+    <script src="auth.js?v=stable-navigation-20261101"></script>
     <script>
-        document.getElementById("form-rejestracja").addEventListener("submit", function (e) {
-            e.preventDefault();
-            var k = document.getElementById("komunikat");
-            var imie = document.getElementById("imie").value;
-            var nazwisko = document.getElementById("nazwisko").value;
-            var haslo = document.getElementById("haslo").value;
-            k.style.color = "#c0392b";
-            if (!imie.trim() || !nazwisko.trim() || !haslo) { k.textContent = "Wypełnij wszystkie pola."; return; }
-            if (haslo !== document.getElementById("haslo2").value) { k.textContent = "Hasła nie są takie same."; return; }
-            var login = Auth.zarejestruj(imie, nazwisko, haslo);
-            if (!login) { k.textContent = "Takie konto już istnieje."; return; }
-            k.style.color = "#27ae60";
-            k.textContent = "Konto utworzone! Twój login: " + login;
-            this.reset();
-        });
-    </script>
+document.getElementById("show-password").addEventListener("change", function() {
+  document.querySelectorAll('input[autocomplete$="password"]').forEach((input) => input.type = this.checked ? "text" : "password");
+}), document.getElementById("form-rejestracja").addEventListener("submit", function(e) {
+  e.preventDefault();
+  var k = document.getElementById("komunikat"), imie = document.getElementById("imie").value, nazwisko = document.getElementById("nazwisko").value, haslo = document.getElementById("haslo").value;
+  if (k.className = "error", k.setAttribute("role", "alert"), !imie.trim() || !nazwisko.trim() || !haslo) {
+    k.textContent = "Wypełnij wszystkie pola.";
+    return;
+  }
+  if (haslo !== document.getElementById("haslo2").value) {
+    k.textContent = "Hasła nie są takie same.";
+    return;
+  }
+  var login;
+  try {
+    login = Auth.zarejestruj(imie, nazwisko, haslo);
+  } catch (error) {
+    k.textContent = error.message;
+    return;
+  }
+  if (!login) {
+    k.textContent = "Takie konto już istnieje.";
+    return;
+  }
+  k.className = "success", k.setAttribute("role", "status"), k.textContent = "Konto utworzone! Twój login: " + login;
+  const next = document.createElement("a");
+  next.href = "logowanie.html?login=" + encodeURIComponent(login), next.className = "auth-next", next.textContent = "Przejdź do logowania →", k.append(document.createElement("br"), next), this.reset(), document.querySelectorAll('input[autocomplete="new-password"]').forEach((input) => input.type = "password");
+});
+</script>
+<script src="site-shell.js?v=stable-navigation-20261101"></script><script src="site-effects.js?v=stable-navigation-20261101"></script><script src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=stable-navigation-20261101"></script>
+<script src="przyjaciel_świstak.js?v=stable-navigation-20261101"></script>
 </body>
 
 </html>
