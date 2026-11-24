@@ -1,11 +1,11 @@
 import * as THREE from "../vendor/three.module.js";
 import { buildScenes, makePose } from "./scenes.js";
 import { sampleChannels } from "./scenes.js";
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (t) => (t = Math.min(1, Math.max(0, t)), t * t * (3 - 2 * t)), MOUNT = { sluchawki: { pos: [0, 0.08, -0.012], rot: [0, 0, 0], scale: 1.8 }, okulary: { pos: null, rot: [0, 0, 0], scale: 1 } }, BASE_SCALE = { aparat: 1.6, notes: 1.6, olowek: 1.6, ksiazka: 1.6, gazeta: 1.3, sluchawki: 1, okulary: 1 }, POCKET_SCALE = 0.35, POCKET_OF = { aparat: "pocketR", olowek: "pocketR", ksiazka: "pocketR", sluchawki: "pocketR", okulary: "pocketR", notes: "pocketL", gazeta: "pocketL" };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (t) => (t = Math.min(1, Math.max(0, t)), t * t * (3 - 2 * t)), MOUNT = { sluchawki: { pos: [0, 0.08, -0.012], rot: [0, 0, 0], scale: 1.8 }, okulary: { pos: null, rot: [0, 0, 0], scale: 1 } }, BASE_SCALE = { przelew: 1.6, aparat: 1.6, notes: 1.6, olowek: 1.6, ksiazka: 1.6, gazeta: 1.3, sluchawki: 1, okulary: 1 }, POCKET_SCALE = 0.35, POCKET_OF = { przelew: "pocketL", aparat: "pocketR", olowek: "pocketR", ksiazka: "pocketR", sluchawki: "pocketR", okulary: "pocketR", notes: "pocketL", gazeta: "pocketL" };
 export class Player {
   constructor({ model, props, onFlash }) {
     this.model = model, this.props = props, this.onFlash = onFlash || (() => {
-    }), this.scenes = buildScenes(), this.pose = makePose(), this.scene = null, this.t = 0, this.evIdx = 0, this.tweens = [], this.blends =  new Set(), this.follow = { L: null, R: null }, this.flashV = 0, this.timeScale = 1, this.onEnd = null;
+    }), this.scenes = buildScenes(), this.pose = makePose(), this.scene = null, this.t = 0, this.evIdx = 0, this.tweens = [], this.blends = /* @__PURE__ */ new Set(), this.follow = { L: null, R: null }, this.flashV = 0, this.timeScale = 1, this.onEnd = null;
     for (const [name, p] of Object.entries(props)) p.visible = false, p.userData.base = BASE_SCALE[name] ?? 1, model.anchors[POCKET_OF[name]].add(p), p.position.set(0, 0, 0), p.scale.setScalar(POCKET_SCALE * p.userData.base);
     props.aparat.userData.flashMat.emissiveIntensity = 0.15;
   }
@@ -32,8 +32,16 @@ export class Player {
   }
   endScene() {
     const cb = this.onEnd;
-    this.scene = null, this.onEnd = null, this.follow.L = this.follow.R = null, this.tweens.length = 0;
+    this.scene = null, this.timeScale = 1, this.onEnd = null, this.follow.L = this.follow.R = null, this.tweens.length = 0;
     for (const p of Object.values(this.props)) p.userData.blend && this.completeBlend(p);
+    for (const p of Object.values(this.props)) {
+      p.visible = false;
+      p.userData.setOpen?.(0);
+      p.userData.setUnfold?.(0);
+      if (p.userData.flip) p.userData.flip.visible = false;
+    }
+    this.flashV = 0;
+    this.props.aparat.userData.flashMat.emissiveIntensity = 0.15;
     this.pose = makePose(), cb && cb();
   }
   handBone(h) {

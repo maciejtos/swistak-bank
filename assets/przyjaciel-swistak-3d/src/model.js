@@ -200,7 +200,7 @@ uniform sampler2D uStrand; uniform sampler2D uAlbedo; uniform float uShellT;` + 
   const toothMat = track(new THREE.MeshStandardMaterial({ color: C("#efe3bd"), roughness: 0.5 })), toothGeo = track(new THREE.CapsuleGeometry(85e-4, 0.01, 4, 8));
   for (const s of [1, -1]) {
     const t = new THREE.Mesh(toothGeo, toothMat);
-    t.position.copy(onSurf(0.045 * s, -0.4, 0.92, -2e-3)).add(V(0, -45e-4, 0)), t.scale.set(1, 1, 0.7), headBone.add(t);
+    t.position.copy(onSurf(0.045 * s, -0.4, 0.92, -2e-3)).add(V(0, -45e-4, 0)), t.name = "swistak-tooth", t.scale.set(1.03, 1.03, 0.721), headBone.add(t);
   }
   const whiskMat = track(new THREE.LineBasicMaterial({ color: C("#d9ccb0"), transparent: true, opacity: 0.75 }));
   {
@@ -216,7 +216,7 @@ uniform sampler2D uStrand; uniform sampler2D uAlbedo; uniform float uShellT;` + 
     const o = new THREE.Object3D();
     return o.name = name, o.position.copy(pos), parent.add(o), anchors[name] = o, o;
   };
-  mkAnchor("pocketR", bones.spine1, V(-0.1, -0.1, -0.12)), mkAnchor("pocketL", bones.spine1, V(0.1, -0.1, -0.12)), mkAnchor("pocketC", bones.spine1, V(0, -0.06, -0.14)), group.updateMatrixWorld(true);
+  mkAnchor("pocketR", bones.spine1, V(-0.28, -0.08, 0.18)), mkAnchor("pocketL", bones.spine1, V(0.28, -0.08, 0.18)), mkAnchor("pocketC", bones.spine1, V(0, -0.06, -0.14)), group.updateMatrixWorld(true);
   function dispose() {
     disposables.forEach((o) => o.dispose && o.dispose()), skeleton.dispose && skeleton.dispose();
   }

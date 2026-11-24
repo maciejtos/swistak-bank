@@ -8,7 +8,7 @@
       empty.setCustomValidity("Wpisz treść, nie same spacje."), empty.reportValidity();
       return;
     }
-    status.className = "success", status.textContent = "Wiadomość jest gotowa. Formularz działa demonstracyjnie — wiadomość nie została wysłana.", document.dispatchEvent(new CustomEvent("swistak:result", { detail: { text: "Wiadomość do banku gotowa. To demonstracja.", error: false } }));
+    status.className = "success", status.textContent = "Wiadomość jest poprawnie wypełniona. To formularz demo, więc nie została wysłana.";
   }), form.addEventListener("input", (event) => {
     event.target.setCustomValidity?.(""), status.textContent = "", status.className = "";
   });

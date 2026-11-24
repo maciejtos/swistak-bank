@@ -95,6 +95,71 @@ export function buildProps(model) {
     }
     g.userData = { mountPos: bridgeLocal.clone() }, props.okulary = g;
   }
+  {
+    const g = new THREE.Group();
+    g.name = "przelew";
+    const W = 0.135, H = 0.17, c = document.createElement("canvas");
+    c.width = 384;
+    c.height = 512;
+    const context = c.getContext("2d"), texture = track(new THREE.CanvasTexture(c));
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const paperMat = std({ map: texture, side: THREE.DoubleSide, roughness: 0.85 }), geo = new THREE.PlaneGeometry(W, H, 8, 40), base = geo.attributes.position.array.slice();
+    mesh(geo, paperMat, g);
+    const silver = std({ color: 13160646, metalness: 0.7, roughness: 0.3, transparent: true, opacity: 0, side: THREE.DoubleSide });
+    const sleeve = mesh(new THREE.CylinderGeometry(0.018, 0.018, W + 8e-3, 28, 1, true).rotateZ(Math.PI / 2), silver, g);
+    sleeve.visible = false;
+    let lastInk = -1, lastRoll = -1;
+    const setInk = (value) => {
+      const ink = Math.max(0, Math.min(1, value));
+      if (Math.abs(ink - lastInk) < 0.025) return;
+      lastInk = ink;
+      context.fillStyle = "#fff8e5";
+      context.fillRect(0, 0, 384, 512);
+      context.fillStyle = "#315541";
+      context.font = "bold 32px system-ui";
+      context.fillText("ŚWISTAK BANK", 24, 53);
+      context.font = "600 25px system-ui";
+      context.fillText("PRZELEW", 24, 102);
+      context.strokeStyle = "#c1b797";
+      context.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        context.beginPath();
+        context.moveTo(24, 160 + i * 48);
+        context.lineTo(355, 160 + i * 48);
+        context.stroke();
+      }
+      context.strokeStyle = "#315541";
+      context.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        const amount = Math.max(0, Math.min(1, ink * 6 - i));
+        if (!amount) continue;
+        context.beginPath();
+        context.moveTo(30, 148 + i * 48);
+        for (let x = 0; x < 270 * amount; x += 6) context.lineTo(30 + x, 146 + i * 48 + Math.sin(x * 0.22 + i) * 4);
+        context.stroke();
+      }
+      texture.needsUpdate = true;
+    };
+    g.userData = { size: [W, H, 0.04], setInk, ink: 0, roll: 0, setRoll(value) {
+      const u = Math.max(0, Math.min(1, value));
+      if (Math.abs(u - lastRoll) < 1e-4) return;
+      lastRoll = u;
+      const edge = H / 2 - H * u, r = 0.016, positions = geo.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        const x = base[i * 3], y = base[i * 3 + 1], length = Math.max(0, y - edge), angle = length / r;
+        positions.setXYZ(i, x, length ? edge + r * Math.sin(angle) : y, length ? r * (1 - Math.cos(angle)) : 0);
+      }
+      positions.needsUpdate = true;
+      geo.computeVertexNormals();
+      sleeve.position.set(0, edge, r);
+      sleeve.visible = u > 0.65;
+      silver.opacity = Math.max(0, (u - 0.65) / 0.35);
+      g.userData.roll = u;
+    } };
+    setInk(0);
+    g.userData.setRoll(0);
+    props.przelew = g;
+  }
   function dispose() {
     for (const o of disposables) o.dispose && o.dispose();
     for (const p of Object.values(props)) p.traverse((n) => {

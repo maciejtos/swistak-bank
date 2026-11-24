@@ -2,15 +2,21 @@
 <html lang="pl">
 
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Świstak Bank - rejestracja</title>
-    <link rel="stylesheet" href="style.css?v=stable-navigation-20261101">
-<link rel="stylesheet" href="companion.css?v=stable-navigation-20261101">
-<link rel="stylesheet" href="assets/fonts/onest.css?v=stable-navigation-20261101"></head>
+<script src="ui-bootstrap.js?v=a998a4f0aed0"></script>
+
+
+
+
+<script defer src="enhancements.js?v=60252edc80b7"></script>
+<link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=f2d5d8316809">
+</head>
 
 <body class="auth-view">
     <header>
-        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank — logowanie"><h1>Świstak Bank</h1></a>
+        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank - logowanie"><h1>Świstak Bank</h1></a>
     </header>
 
     <main class="auth-main">
@@ -23,49 +29,20 @@
             <input type="text" id="nazwisko" name="nazwisko" autocomplete="family-name" maxlength="80" required>
 
             <label for="haslo">Hasło</label>
-            <input type="password" id="haslo" name="haslo" aria-describedby="password-hint" autocomplete="new-password" minlength="6" required><small class="field-hint" id="password-hint">Hasło musi mieć co najmniej 6 znaków.</small>
+            <input type="password" id="haslo" name="haslo" aria-describedby="password-hint" autocomplete="new-password" minlength="10" maxlength="128" required><small class="field-hint" id="password-hint">Hasło musi mieć od 10 do 128 znaków.</small>
 
             <label for="haslo2">Potwierdź hasło</label>
-            <input type="password" id="haslo2" name="haslo2" autocomplete="new-password" minlength="6" required>
+            <input type="password" id="haslo2" name="haslo2" autocomplete="new-password" minlength="10" maxlength="128" required>
 
             <label class="show-password"><input type="checkbox" id="show-password">Pokaż hasło</label><p id="komunikat" role="status"></p>
-            <button type="submit">Otwórz konto</button>
+<fieldset class="captcha-field"><legend>Weryfikacja</legend><div class="wafer-game"><div class="wafer-puzzle-heading"><span class="wafer-check" aria-hidden="true"></span><strong class="wafer-progress" role="status" aria-live="polite">Łączenie z bankiem…</strong><span class="wafer-brand">Ś / weryfikacja</span></div><div class="wafer-puzzle" aria-label="Wafelek z brakującym kawałkiem"></div><small id="game-help" class="wafer-key-help">Wybierz jeden z sześciu wzorów. Klawiatura: Tab i Enter. Możesz wylosować nowe zadanie.</small></div><div class="captcha-actions"><small id="captcha-status" class="field-hint" role="status">Przygotowanie weryfikacji…</small><button id="captcha-refresh" type="button" class="text-button">Odśwież</button></div><p class="captcha-server-help" hidden>Otwórz <strong>Uruchom-bank.cmd</strong> w katalogu Świstak, a następnie kliknij „Połącz ponownie”. <a href="http://127.0.0.1:8765/logowanie.html">Otwórz bank →</a></p></fieldset>
+            <button type="submit" disabled>Otwórz konto</button>
         </form>
         <p class="auth-switch">Masz już konto? <a href="logowanie.html">Zaloguj się</a></p>
     </main>
-    <script src="auth.js?v=stable-navigation-20261101"></script>
-    <script>
-document.getElementById("show-password").addEventListener("change", function() {
-  document.querySelectorAll('input[autocomplete$="password"]').forEach((input) => input.type = this.checked ? "text" : "password");
-}), document.getElementById("form-rejestracja").addEventListener("submit", function(e) {
-  e.preventDefault();
-  var k = document.getElementById("komunikat"), imie = document.getElementById("imie").value, nazwisko = document.getElementById("nazwisko").value, haslo = document.getElementById("haslo").value;
-  if (k.className = "error", k.setAttribute("role", "alert"), !imie.trim() || !nazwisko.trim() || !haslo) {
-    k.textContent = "Wypełnij wszystkie pola.";
-    return;
-  }
-  if (haslo !== document.getElementById("haslo2").value) {
-    k.textContent = "Hasła nie są takie same.";
-    return;
-  }
-  var login;
-  try {
-    login = Auth.zarejestruj(imie, nazwisko, haslo);
-  } catch (error) {
-    k.textContent = error.message;
-    return;
-  }
-  if (!login) {
-    k.textContent = "Takie konto już istnieje.";
-    return;
-  }
-  k.className = "success", k.setAttribute("role", "status"), k.textContent = "Konto utworzone! Twój login: " + login;
-  const next = document.createElement("a");
-  next.href = "logowanie.html?login=" + encodeURIComponent(login), next.className = "auth-next", next.textContent = "Przejdź do logowania →", k.append(document.createElement("br"), next), this.reset(), document.querySelectorAll('input[autocomplete="new-password"]').forEach((input) => input.type = "password");
-});
-</script>
-<script src="site-shell.js?v=stable-navigation-20261101"></script><script src="site-effects.js?v=stable-navigation-20261101"></script><script src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=stable-navigation-20261101"></script>
-<script src="przyjaciel_świstak.js?v=stable-navigation-20261101"></script>
-</body>
+    <script src="auth.js?v=96f8f7d63c54"></script>
+    <script src="captcha-game.js?v=90f4df5588c5" defer></script><script src="auth-forms.js?v=0a0f6217be6e" defer></script>
+<script src="site-ui.js?v=b7f651819aa2" defer></script>
+<script data-model-src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=f4992bb45af9" src="przyjaciel_świstak.js?v=f4992bb45af9" defer></script></body>
 
 </html>

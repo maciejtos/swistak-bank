@@ -1,5 +1,5 @@
 import "./geometry.js";
-export const ARM_KEYS = ["x", "y", "z", "px", "py", "pz", "rx", "ry", "rz", "ow", "fing", "follow", "ik"], BODY_KEYS = ["turn", "yaw", "lean", "roll", "sway", "bob", "hy", "hp", "hr", "eyeY", "eyeP", "lid", "tail", "look"], REST_ARM_L = { x: 0.062, y: 0.505, z: 0.322, px: 0.7, py: -0.6, pz: -0.1, rx: -1.45, ry: 0.35, rz: 0, ow: 1, fing: 0.55, follow: 0, ik: 1 }, mirrorArm = (a) => ({ ...a, x: -a.x, px: -a.px, ry: -(a.ry ?? 0), rz: -(a.rz ?? 0) }), REST_ARM_R = mirrorArm(REST_ARM_L), REST = { turn: 0, yaw: 0, lean: 0, roll: 0, sway: 0, bob: 0, hy: 0, hp: 0, hr: 0, eyeY: 0, eyeP: 0, lid: 0, tail: 0, look: 1, L: { ...REST_ARM_L }, R: { ...REST_ARM_R } }, channelList = () => {
+export const ARM_KEYS = ["x", "y", "z", "px", "py", "pz", "rx", "ry", "rz", "ow", "fing", "follow", "ik"], BODY_KEYS = ["turn", "yaw", "lean", "roll", "sway", "bob", "hy", "hp", "hr", "eyeY", "eyeP", "lid", "tail", "look"], REST_ARM_L = { x: 0.255, y: 0.35, z: 0.18, px: 0.35, py: -1, pz: 0.25, rx: -0.4, ry: 0.12, rz: 0, ow: 0.12, fing: 0.2, follow: 0, ik: 1 }, mirrorArm = (a) => ({ ...a, x: -a.x, px: -a.px, ry: -(a.ry ?? 0), rz: -(a.rz ?? 0) }), REST_ARM_R = mirrorArm(REST_ARM_L), REST = { turn: 0, yaw: 0, lean: 0, roll: 0, sway: 0, bob: 0, hy: 0, hp: 0, hr: 0, eyeY: 0, eyeP: 0, lid: 0, tail: 0, look: 1, L: { ...REST_ARM_L }, R: { ...REST_ARM_R } }, channelList = () => {
   const out = [...BODY_KEYS];
   for (const s of ["L", "R"]) for (const k of ARM_KEYS) out.push(s + "." + k);
   return out;
@@ -50,6 +50,15 @@ export function compileKeys(keys) {
       }
       ts2.push(ts[i]), vs2.push(vs[i]);
     }
+    if (ts2[0] > 0) {
+      const first = ts2[0], rest = restFlat()[ch];
+      if (first > 0.55) {
+        ts2.unshift(first - 0.55);
+        vs2.unshift(rest);
+      }
+      ts2.unshift(0);
+      vs2.unshift(rest);
+    }
     chans[ch] = { ts: ts2, vs: vs2, m: pchipTangents(ts2, vs2) };
   }
   return chans;
@@ -85,9 +94,9 @@ export function makePose() {
   for (const s of ["L", "R"]) for (const k of ARM_KEYS) p.arm[s][k] = REST[s][k];
   return p;
 }
-const sgn = (hand) => hand === "L" ? 1 : -1, armFor = (hand, a) => hand === "L" ? a : mirrorArm(a), POCKET = { L: { x: 0.1, y: 0.34, z: -0.12 }, R: { x: -0.1, y: 0.34, z: -0.12 } }, REST_L = { ...REST_ARM_L, follow: 0 }, REST_R = { ...REST_ARM_R, follow: 0 };
+const sgn = (hand) => hand === "L" ? 1 : -1, armFor = (hand, a) => hand === "L" ? a : mirrorArm(a), POCKET = { L: { x: 0.28, y: 0.36, z: 0.18 }, R: { x: -0.28, y: 0.36, z: 0.18 } }, REST_L = { ...REST_ARM_L, follow: 0 }, REST_R = { ...REST_ARM_R, follow: 0 };
 function takeOut({ hand, prop, hold, grip, blend = 0.3, t0 = 0, speed = 1, bodyKeys = true }) {
-  const pk = POCKET[hand], T = (x) => t0 + x / speed, side1 = armFor(hand, { x: 0.38, y: 0.36, z: -0.12, px: 0.5, py: -0.3, pz: -0.4, rx: -0.2, ry: 0.5, rz: 0.2 }), side2 = armFor(hand, { x: 0.34, y: 0.46, z: 0.12, px: 0.7, py: -0.5, pz: 0, rx: -0.5, ry: 0.4, rz: 0.1 }), pocketArm = armFor(hand, { x: Math.abs(pk.x), y: pk.y, z: pk.z, px: 0.5, py: -0.3, pz: -0.6, rx: -0.3, ry: 0.5, rz: 0.2 }), open = { fing: 0.15, ow: 1, follow: 0 }, closed = { fing: 0.95, ow: 1, follow: 0 }, B = (o) => bodyKeys ? o : {}, keys = [{ t: T(0), ...B({ turn: 0, yaw: 0, lean: 0, hy: 0, hp: 0, look: 1 }), [hand]: { ...hand === "L" ? REST_L : REST_R } }, { t: T(0.45), ...B({ turn: -0.33, yaw: -0.04, lean: 0.02, hy: -0.35, hp: 0, look: 0.2 }), [hand]: { ...side2, ...open } }, { t: T(1), ...B({ turn: -1.3, yaw: -0.28, lean: 0.06, hy: -0.25, hp: 0.05, look: 0 }), [hand]: { ...side1, ...open } }, { t: T(1.3), ...B({ turn: -1.32, yaw: -0.32, lean: 0.08, hy: -0.2, hp: 0.05, look: 0 }), [hand]: { ...pocketArm, ...open } }, { t: T(1.55), ...B({ turn: -1.32, yaw: -0.32, lean: 0.08, hy: -0.2, hp: 0.05, look: 0 }), [hand]: { ...pocketArm, ...closed } }, { t: T(2), ...B({ turn: -1.24, yaw: -0.26, lean: 0.06, hy: -0.1, hp: 0.05, look: 0 }), [hand]: { ...side1, ...closed } }, { t: T(2.55), ...B({ turn: -0.52, yaw: -0.1, lean: 0.03, hy: 0.15, hp: 0.05, look: 0.1 }), [hand]: { ...side2, ...closed } }, { t: T(3.1), ...B({ turn: 0, yaw: 0, lean: 0, hy: 0, hp: 0.05, look: 0.2 }), [hand]: { ...hold, ...closed, follow: 0 } }], events = [{ t: T(1.5), type: "grab", prop, hand, grip, blend }];
+  const pk = POCKET[hand], T = (x) => t0 + x / speed, side1 = armFor(hand, { x: 0.3, y: 0.37, z: 0.13, px: 0.4, py: -0.8, pz: 0.1, rx: -0.2, ry: 0.5, rz: 0.2 }), side2 = armFor(hand, { x: 0.28, y: 0.46, z: 0.25, px: 0.4, py: -0.7, pz: 0.2, rx: -0.5, ry: 0.4, rz: 0.1 }), pocketArm = armFor(hand, { x: Math.abs(pk.x), y: pk.y, z: pk.z, px: 0.35, py: -1, pz: 0.2, rx: -0.3, ry: 0.5, rz: 0.2 }), open = { fing: 0.15, ow: 0.35, follow: 0 }, closed = { fing: 0.7, ow: 0.45, follow: 0 }, B = (o) => bodyKeys ? o : {}, keys = [{ t: T(0), ...B({ turn: 0, yaw: 0, lean: 0, hy: 0, hp: 0, look: 1 }), [hand]: { ...hand === "L" ? REST_L : REST_R } }, { t: T(0.45), ...B({ turn: -0.05 * sgn(hand), yaw: -0.04, lean: 0.02, hy: -0.08 * sgn(hand), hp: 0, look: 0.2 }), [hand]: { ...side2, ...open } }, { t: T(1), ...B({ turn: -0.18 * sgn(hand), yaw: -0.04 * sgn(hand), lean: 0.06, hy: -0.08 * sgn(hand), hp: 0.05, look: 0 }), [hand]: { ...side1, ...open } }, { t: T(1.3), ...B({ turn: -0.18 * sgn(hand), yaw: -0.04 * sgn(hand), lean: 0.08, hy: -0.06 * sgn(hand), hp: 0.05, look: 0 }), [hand]: { ...pocketArm, ...open } }, { t: T(1.55), ...B({ turn: -0.18 * sgn(hand), yaw: -0.04 * sgn(hand), lean: 0.08, hy: -0.06 * sgn(hand), hp: 0.05, look: 0 }), [hand]: { ...pocketArm, ...closed } }, { t: T(2), ...B({ turn: -0.16 * sgn(hand), yaw: -0.03 * sgn(hand), lean: 0.06, hy: -0.1, hp: 0.05, look: 0 }), [hand]: { ...side1, ...closed } }, { t: T(2.55), ...B({ turn: -0.09 * sgn(hand), yaw: -0.02 * sgn(hand), lean: 0.03, hy: 0.15, hp: 0.05, look: 0.1 }), [hand]: { ...side2, ...closed } }, { t: T(3.1), ...B({ turn: 0, yaw: 0, lean: 0, hy: 0, hp: 0.05, look: 0.2 }), [hand]: { ...hold, ...closed, ow: 1, follow: 0 } }], events = [{ t: T(1.5), type: "grab", prop, hand, grip, blend }];
   return { keys, events, T: 3.1 / speed, t0, speed, hand, prop, grip, hold };
 }
 function reverseSeq(seq, tStart, onlyHand = false) {
@@ -98,13 +107,13 @@ function reverseSeq(seq, tStart, onlyHand = false) {
   }).sort((a, b) => a.t - b.t), events = seq.events.filter((e) => e.type === "grab").map((e) => ({ t: map(e.t), type: "stow", prop: e.prop, hand: e.hand, blend: 0.3 }));
   return { keys, events, T: seq.T };
 }
-const PLAIN_L = { follow: 0, fing: 0.55, x: 0.062, y: 0.505, z: 0.322, rx: -1.45, ry: 0.35, rz: 0, ow: 1, px: 0.7, py: -0.6, pz: -0.1 }, PLAIN_R = mirrorArm(PLAIN_L), armOnly = (keys) => keys.map((k) => {
+const PLAIN_L = { ...REST_ARM_L, follow: 0 }, PLAIN_R = mirrorArm(PLAIN_L), armOnly = (keys) => keys.map((k) => {
   const o = { t: k.t };
   return k.L && (o.L = k.L), k.R && (o.R = k.R), o;
 });
 export function buildScenes() {
   const scenes = {};
-  scenes.spokoj = { label: "Spokój", aliases: ["calm", "spokoj"], duration: 9, keys: [{ t: 0, hy: 0, hp: 0, tail: 0, eyeY: 0, L: { fing: 0.55 }, R: { fing: 0.55 } }, { t: 1.4, hy: 0, hp: -0.1, tail: 0.05 }, { t: 2.3, hy: 0.55, hp: 0.04, eyeY: 0.2, tail: 0.1 }, { t: 3.6, hy: 0.58, hp: 0, eyeY: 0.2, R: { fing: 0.7 } }, { t: 5, hy: -0.5, hp: 0.06, eyeY: -0.2, tail: -0.1, R: { fing: 0.55 } }, { t: 6.3, hy: -0.46, hp: 0, eyeY: -0.2, L: { fing: 0.7 } }, { t: 7.4, hy: 0, hp: -0.1, eyeY: 0, tail: 0, L: { fing: 0.55 } }, { t: 8, hy: 0, hp: 0.02 }, { t: 9, hy: 0, hp: 0 }], events: [] };
+  scenes.spokoj = { label: "Spokój", aliases: ["calm", "spokoj"], duration: 9, keys: [{ t: 0, hy: 0, hp: 0, tail: 0, eyeY: 0, L: { fing: 0.2 }, R: { fing: 0.2 } }, { t: 1.4, hy: 0, hp: -0.1, tail: 0.05 }, { t: 2.3, hy: 0.55, hp: 0.04, eyeY: 0.2, tail: 0.1 }, { t: 3.6, hy: 0.58, hp: 0, eyeY: 0.2, R: { fing: 0.28 } }, { t: 5, hy: -0.5, hp: 0.06, eyeY: -0.2, tail: -0.1, R: { fing: 0.2 } }, { t: 6.3, hy: -0.46, hp: 0, eyeY: -0.2, L: { fing: 0.28 } }, { t: 7.4, hy: 0, hp: -0.1, eyeY: 0, tail: 0, L: { fing: 0.2 } }, { t: 8, hy: 0, hp: 0.02 }, { t: 9, hy: 0, hp: 0 }], events: [] };
   {
     const holdR = { x: -0.075, y: 0.585, z: 0.345, px: -0.7, py: -0.6, pz: -0.1, rx: -0.55, ry: -0.3, rz: -0.05 }, grip = { handRot: [holdR.rx, holdR.ry, holdR.rz], propRot: [0, 0, 0], offset: [0.072, 0, 0.025] }, seq = takeOut({ hand: "R", prop: "aparat", hold: holdR, grip }), tH = seq.T, Lhold = { follow: 1, px: 0.7, py: -0.6, pz: -0.1, rx: -0.55, ry: 0.3, rz: 0.05, x: 0.075, y: 0.585, z: 0.345, fing: 0.9, ow: 1 }, raise = { ...holdR, y: 0.86, z: 0.32 }, Lraise = { ...Lhold, y: 0.86, z: 0.32 }, lower = { ...holdR, y: 0.66 }, Llower = { ...Lhold, y: 0.66 }, stowStart = tH + 5.9, stow = reverseSeq(seq, stowStart), end = stowStart + stow.T;
     scenes.aparat = { label: "Aparat", aliases: ["camera", "aparat"], duration: end + 0.5, keys: [...seq.keys, { t: tH, L: Lhold }, { t: tH + 0.55, hp: 0 }, { t: tH + 1.1, R: { ...raise, fing: 0.95 }, L: Lraise, hp: -0.05, lid: 0.35, lean: -0.02, look: 0 }, { t: tH + 1.5, hy: 0.06, hp: -0.04, lid: 0.55 }, { t: tH + 2.1, hy: 0.06, hp: -0.04, lid: 0.55 }, { t: tH + 2.3, R: { ...raise, y: 0.855 }, hp: -0.02 }, { t: tH + 2.55, R: { ...raise, y: 0.86 }, hp: -0.06, lean: -0.03 }, { t: tH + 3.05, hp: 0, lean: 0, lid: 0.1 }, { t: tH + 3.7, R: lower, L: Llower, hp: 0.28, eyeP: 0.1, lid: 0 }, { t: tH + 4.9, R: lower, L: Llower, hp: 0.3, hy: -0.12 }, { t: tH + 5.6, R: holdR, L: Lhold, hp: 0.05, hy: 0, eyeP: 0 }, ...stow.keys, { t: stowStart + 0.3, L: { ...PLAIN_L } }, { t: end + 0.5, turn: 0, yaw: 0, lean: 0, look: 1 }], events: [...seq.events, { t: 0, type: "followL", prop: "aparat", local: [0.06, 0, 0] }, { t: tH + 2.55, type: "flash" }, ...stow.events] };
@@ -146,6 +155,7 @@ export function buildScenes() {
     }
     keys.push({ t: t + 0.1, R: { ...up }, tail: 0, hr: 0 }), keys.push({ t: t + 0.9, R: { ...PLAIN_R }, hp: 0, lean: 0 }), scenes.powitanie = { label: "Powitanie", aliases: ["wave", "powitanie", "hello"], duration: t + 1.2, keys, events: [] };
   }
+  for (const sc of Object.values(scenes)) sc.keys.push({ t: sc.duration, ...REST, L: { ...REST_ARM_L }, R: { ...REST_ARM_R } });
   for (const sc of Object.values(scenes)) sc.keys = sc.keys.sort((a, b) => a.t - b.t), sc.events = sc.events.sort((a, b) => a.t - b.t), sc.chans = compileKeys(sc.keys);
   return scenes;
 }

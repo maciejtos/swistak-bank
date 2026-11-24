@@ -1,0 +1,97 @@
+{
+  "title": "Oferta Świstak Banku",
+  "intro": "Poznaj warunki produktów i wybierz rozwiązanie odpowiadające Twoim planom.",
+  "disclaimer": "Produkty, warunki i oprocentowanie są przykładowe. Lokaty i konto oszczędnościowe nie otwierają rzeczywistych produktów.",
+  "products": [
+    {
+      "kind": "deposits",
+      "label": "Oszczędzanie",
+      "title": "Lokaty terminowe",
+      "description": "Wybierz trzy lub sześć miesięcy oszczędzania ze stałym oprocentowaniem.",
+      "rate": "4,5",
+      "rateNote": "w skali roku · lokata na 6 miesięcy",
+      "href": "lokaty.html",
+      "cta": "Poznaj lokaty",
+      "image": "assets/products/savings.svg"
+    },
+    {
+      "kind": "savings",
+      "label": "Konto oszczędnościowe",
+      "title": "Konto oszczędnościowe",
+      "description": "Oszczędzaj bez ustalonego terminu i zachowaj dostęp do środków.",
+      "rate": "2,5",
+      "rateNote": "przykładowo w skali roku",
+      "href": "lokaty.html?produkt=savings#product-savings",
+      "cta": "Zobacz warunki",
+      "image": "assets/products/savings.svg"
+    },
+    {
+      "kind": "loan",
+      "label": "Pożyczka",
+      "title": "Pożyczka gotówkowa",
+      "description": "Do 100 000 zł, od 1 do 120 miesięcy. Przykładowe 8% rocznie, bez prowizji.",
+      "href": "pozyczki.html",
+      "cta": "Poznaj pożyczkę",
+      "image": "assets/products/plans.svg"
+    },
+    {
+      "kind": "card",
+      "label": "Codzienne płatności",
+      "title": "Karta debetowa",
+      "description": "Zamów kartę do konta. Po złożeniu wniosku ustawisz jej limit i blokadę.",
+      "href": "panel.html#cards-title",
+      "cta": "Zamów kartę",
+      "image": "assets/products/card.svg"
+    },
+    {
+      "kind": "credit",
+      "label": "Wniosek o finansowanie",
+      "title": "Karta kredytowa",
+      "description": "Wybierz wnioskowany limit i złóż wniosek. Sam wniosek nie uruchamia karty ani środków.",
+      "href": "panel.html#credit-card-application",
+      "cta": "Złóż wniosek",
+      "image": "assets/products/credit-card.svg"
+    },
+    {
+      "kind": "market",
+      "label": "Wirtualny rynek",
+      "title": "Giełda Świstaka",
+      "description": "10 000 wirtualnych złotych na start. Wybieraj spółki, obserwuj kursy i buduj portfel. Zlecenia z limitem, prowizje i wydarzenia rynkowe.",
+      "href": "gielda.html",
+      "cta": "Wejdź na giełdę",
+      "image": "assets/products/market.svg"
+    },
+    {
+      "kind": "currency",
+      "label": "Waluty",
+      "title": "Kantor walut",
+      "description": "Porównaj kursy euro, dolara amerykańskiego i korony czeskiej.",
+      "href": "kantor.html",
+      "cta": "Przejdź do kantoru",
+      "image": "assets/products/exchange.svg"
+    }
+  ],
+  "special": [
+    {
+      "title": "Pakiet Podróżnika",
+      "description": "Konto i karta na wyjazdy, z dodatkowym pakietem usług.",
+      "value": "0 zł",
+      "note": "za pakiet przez pierwszy rok",
+      "rejection": "Nie kwalifikujesz się do tej oferty. Możesz skorzystać z pozostałych produktów banku."
+    },
+    {
+      "title": "Karta Premium",
+      "description": "Dodatkowe korzyści i wyższy limit w jednej karcie.",
+      "value": "Premium",
+      "note": "oferta dla wybranych profili",
+      "rejection": "Nie kwalifikujesz się do tej oferty. Możesz skorzystać z pozostałych produktów banku."
+    },
+    {
+      "title": "Lokata na start",
+      "description": "Specjalne oprocentowanie dla nowych środków.",
+      "value": "6,0%",
+      "note": "w skali roku, przez 3 miesiące",
+      "rejection": "Nie kwalifikujesz się do tej oferty. Możesz skorzystać z pozostałych produktów banku."
+    }
+  ]
+}

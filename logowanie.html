@@ -1,48 +1,39 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' ; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Świstak Bank - logowanie</title>
-    <link rel="stylesheet" href="style.css?v=stable-navigation-20261101">
-<link rel="stylesheet" href="companion.css?v=stable-navigation-20261101">
-<link rel="stylesheet" href="assets/fonts/onest.css?v=stable-navigation-20261101"></head>
+<script src="ui-bootstrap.js?v=a998a4f0aed0"></script>
+
+
+
+
+<script defer src="enhancements.js?v=60252edc80b7"></script>
+<link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=f2d5d8316809">
+</head>
 <body class="auth-view">
     <header>
-        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank — logowanie"><h1>Świstak Bank</h1></a>
+        <a class="brand-link" href="logowanie.html" aria-label="Świstak Bank - logowanie"><h1>Świstak Bank</h1></a>
     </header>
 
     <main class="auth-main">
         <div class="auth-heading"><p class="eyebrow">Świstak Bank / Demo</p><h2>Zaloguj się</h2><p class="page-lead">Zaloguj się, aby sprawdzić konto, zarządzać kartą i wykonać przelew.</p>
-        </div><form id="form-logowanie">
+        </div><aside class="demo-access" aria-label="Przykładowe konto"><span class="demo-access-label">Demo banku</span><p>Poznaj przelewy, karty i oferty na koncie Jana Nowaka.</p><button type="button" class="secondary" id="fill-demo">Użyj konta demo <span aria-hidden="true">↗</span></button><small>To wspólne konto demonstracyjne. Zmiany są zapisywane.</small></aside><form id="form-logowanie">
             <label for="login">Login</label>
-            <input type="text" id="login" name="login" autocomplete="username" required>
+            <input type="text" id="login" name="login" maxlength="160" autocomplete="username" required>
 
             <label for="haslo">Hasło</label>
-            <input type="password" id="haslo" name="haslo" autocomplete="current-password" required>
+            <input type="password" id="haslo" name="haslo" maxlength="128" autocomplete="current-password" required>
 
             <label class="show-password"><input type="checkbox" id="show-password">Pokaż hasło</label><p id="blad" role="status"></p>
-            <button type="submit">Zaloguj się</button>
+<fieldset class="captcha-field"><legend>Weryfikacja</legend><div class="wafer-game"><div class="wafer-puzzle-heading"><span class="wafer-check" aria-hidden="true"></span><strong class="wafer-progress" role="status" aria-live="polite">Weryfikacja</strong><span class="wafer-brand">Ś / weryfikacja</span></div><div class="wafer-puzzle" aria-label="Wafelek z brakującym kawałkiem"></div><small id="game-help" class="wafer-key-help">Odszukaj i kliknij trzy Świstaki. Dotyk: przesuwaj palcem i stukaj. Klawiatura: strzałki i Enter.</small></div><div class="captcha-actions"><small id="captcha-status" class="field-hint" role="status">Przygotowanie weryfikacji…</small><button id="captcha-refresh" type="button" class="text-button">Odśwież</button></div><p class="captcha-server-help" hidden>Otwórz <strong>Uruchom-bank.cmd</strong> w katalogu Świstak, a następnie kliknij „Połącz ponownie”. <a href="http://127.0.0.1:8765/logowanie.html">Otwórz bank →</a></p></fieldset>
+            <button type="submit" disabled>Zaloguj się</button>
         </form>
-        <details class="demo-help"><summary>Poznaj bank na koncie demonstracyjnym</summary><p>Dane przykładowego konta: <strong>jan.nowak</strong>, hasło <strong>jan123</strong>.</p><button type="button" class="secondary" id="fill-demo">Uzupełnij dane konta demo</button></details><p class="auth-switch">Nie masz konta? <a href="rejestracja.html">Załóż konto</a></p>
+        <p class="auth-switch">Nie masz konta? <a href="rejestracja.html">Załóż konto</a></p>
     </main>
-    <script src="auth.js?v=stable-navigation-20261101"></script>
-    <script>
-document.getElementById("show-password").addEventListener("change", function() {
-  document.querySelectorAll('input[autocomplete$="password"]').forEach((input) => input.type = this.checked ? "text" : "password");
-});
-const suggestedLogin = new URLSearchParams(location.search).get("login");
-suggestedLogin && (document.getElementById("login").value = suggestedLogin.slice(0, 160)), document.getElementById("fill-demo").addEventListener("click", () => {
-  document.getElementById("login").value = "jan.nowak", document.getElementById("haslo").value = "jan123", document.querySelector('#form-logowanie button[type="submit"]').focus();
-}), Auth.biezacy() && location.replace("panel.html"), document.getElementById("form-logowanie").addEventListener("submit", function(e) {
-  if (e.preventDefault(), Auth.zaloguj(document.getElementById("login").value, document.getElementById("haslo").value))
-    window.location.href = "panel.html";
-  else {
-    var error = document.getElementById("blad");
-    error.className = "error", error.setAttribute("role", "alert"), error.textContent = "Nie udało się zalogować. Sprawdź login i hasło.";
-  }
-});
-</script>
-<script src="site-shell.js?v=stable-navigation-20261101"></script><script src="site-effects.js?v=stable-navigation-20261101"></script><script src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=stable-navigation-20261101"></script>
-<script src="przyjaciel_świstak.js?v=stable-navigation-20261101"></script>
-</body>
+    <script src="auth.js?v=96f8f7d63c54"></script>
+    <script src="captcha-game.js?v=90f4df5588c5" defer></script><script src="auth-forms.js?v=0a0f6217be6e" defer></script>
+<script src="site-ui.js?v=b7f651819aa2" defer></script>
+<script data-model-src="assets/przyjaciel-swistak-3d/dist/przyjaciel_swistak.iife.js?v=f4992bb45af9" src="przyjaciel_świstak.js?v=f4992bb45af9" defer></script></body>
 </html>
