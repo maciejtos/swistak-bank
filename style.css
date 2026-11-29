@@ -13714,3 +13714,56 @@ body:has(.market-workspace) .skip-link:not(:focus) { position:fixed; top:0; bott
 html[data-performance=light] .landing-main .bank-front-hero .brand-scene-card { animation:none; }
 
 .login-light-hunt.is-complete .wafer-puzzle svg { animation:none!important; }
+
+/* Verification component: neutral foil, aligned choices and a compact offline state. */
+.login-light-hunt { --hunt-surface:#ecefeb; --hunt-tile:#f9faf6; --hunt-edge:#cbd2ca; --hunt-ink:#756e5c; border-radius:8px; border:1px solid var(--border); box-shadow:none; overflow:hidden; }
+html[data-theme=dark] .login-light-hunt { --hunt-surface:#202c27; --hunt-tile:#2c3830; --hunt-edge:#506054; --hunt-ink:#c3b99e; }
+.login-light-hunt .wafer-puzzle-heading { min-height:48px; padding:12px 16px; gap:10px; background:var(--paper); }
+.login-light-hunt .wafer-brand { font-size:10px; letter-spacing:.04em; color:var(--muted); }
+.login-light-hunt .wafer-progress { font-size:12px; color:var(--text); }
+.login-light-hunt .wafer-check { width:18px; height:18px; border:1px solid var(--border); border-radius:50%; font-size:11px; flex:none; }
+.login-light-hunt.is-complete .wafer-check { background:var(--brand); color:var(--paper); border-color:var(--brand); }
+.hunt-reference { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:15px 16px; background:var(--paper); }
+.hunt-task-copy strong { display:block; font-size:15px; font-weight:650; line-height:1.4; margin-bottom:5px; }
+.hunt-task-copy>span { font-size:11px; color:var(--muted); }
+.hunt-example { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:9px; color:var(--muted); }
+.hunt-reference .hunt-example svg { width:32px; height:36px; }
+.login-light-hunt .wafer-puzzle,.login-light-hunt.is-complete .wafer-puzzle { height:258px; min-height:258px; background:var(--hunt-surface); border-block:1px solid var(--hunt-edge); }
+.login-light-hunt .login-hunt-light { z-index:2; background:radial-gradient(ellipse 100px 85px at var(--light-x,50%) var(--light-y,50%),#fff9db0c 0%,#b5c0b31a 100%); box-shadow:none; }
+.login-light-hunt :is(.login-hunt-target,.login-hunt-decoy) { display:flex; align-items:center; justify-content:center; width:calc(33.333% - 8px); height:calc(33.333% - 8px); opacity:.56; border:1px solid var(--hunt-edge); border-radius:5px; background:linear-gradient(120deg,transparent,#ffffff0a 44%,#ffffff18 49%,transparent 55%),var(--hunt-tile); box-sizing:border-box; transition:opacity .16s,border-color .16s; }
+.login-light-hunt :is(.login-hunt-target,.login-hunt-decoy).is-lit { opacity:1; border-color:var(--brand); }
+.login-light-hunt :is(.login-hunt-target,.login-hunt-decoy) svg { width:47px; height:57px; fill:var(--hunt-ink); stroke:var(--hunt-ink); stroke-width:1; flex:none; }
+.login-light-hunt .login-hunt-target svg .hunt-fur,.hunt-reference svg .hunt-fur { fill:var(--hunt-ink,#756e5c); stroke:none; }
+.login-light-hunt .login-hunt-target svg .hunt-ear,.hunt-reference svg .hunt-ear { fill:var(--hunt-ink,#756e5c); stroke:none; }
+.login-light-hunt .login-hunt-target svg .hunt-cheek,.hunt-reference svg .hunt-cheek { fill:#c4bcaa; stroke:none; }
+.login-light-hunt .login-hunt-target svg .hunt-eye,.hunt-reference svg .hunt-eye { fill:#263329; stroke:none; }
+.login-light-hunt .login-hunt-target svg .hunt-nose,.hunt-reference svg .hunt-nose { fill:#263329; stroke:none; }
+.login-light-hunt .login-hunt-target svg .hunt-line,.hunt-reference svg .hunt-line { fill:none; stroke:#414b39; stroke-width:1; stroke-linecap:round; }
+.login-light-hunt .login-hunt-target svg .hunt-teeth,.hunt-reference svg .hunt-teeth { fill:#fff9e8; stroke:none; }
+.login-light-hunt .login-hunt-target.is-found { opacity:1; background:var(--paper); border:2px solid var(--brand); }
+.login-light-hunt .login-hunt-target.is-found>span { right:4px; bottom:4px; width:17px; height:17px; background:var(--brand); color:var(--paper); }
+.login-light-hunt .wafer-key-help { font-size:10px; padding:11px 16px; color:var(--muted); background:var(--paper); }
+.login-light-hunt.is-loading .wafer-puzzle { height:70px; min-height:70px; border:0; background:var(--paper); }
+.login-light-hunt.is-unavailable .wafer-puzzle,.login-light-hunt.is-unavailable .wafer-key-help { display:none!important; }
+.login-light-hunt.is-unavailable .wafer-puzzle-heading { border:0; }
+@keyframes foil-creature { 0%,100% {transform:translateY(0) rotate(-1deg)} 50% {transform:translateY(-1.5px) rotate(1.5deg)} }
+/* Stronger waves on the light card scene. */
+html[data-theme=light] .landing-main .ui-home-waves { opacity:.42; stroke:#587462; stroke-width:1.35; }
+html[data-theme=dark] .landing-main .ui-home-waves { opacity:.3; stroke:#a4bb96; }
+/* Main navigation: a single active treatment and a thin unfolding foil. */
+body>nav.enhanced-nav { min-height:60px; padding-top:8px; padding-bottom:8px; gap:8px; border-top:1px solid #ffffff12; }
+body>nav.enhanced-nav a { position:relative; display:inline-flex; align-items:center; gap:0; min-height:42px; padding:11px 16px; border:0; border-radius:6px; box-shadow:none; font-size:13px; font-weight:550; text-decoration:none; color:#eef3e8; background:transparent; }
+body>nav.enhanced-nav a[aria-current] { background:#ffffff0e; color:#eddaaa!important; box-shadow:none; }
+body>nav.enhanced-nav a:is(:hover,:focus-visible) { background:#ffffff0b; color:#fff!important; }
+body>nav .ui-nav-ink { display:none!important; }
+body>nav.enhanced-nav .ui-menu-foil { height:3px; bottom:3px; left:14px; right:14px; border-radius:1px; }
+body>nav.enhanced-nav .public-login { margin-left:auto; border:1px solid #96ad9580; border-radius:7px; padding-inline:18px; }
+body>nav.public-nav .ui-nav-icon { display:none; }
+body>nav .nav-links[hidden] { display:none!important; }
+@media(max-width:700px) {
+ body>nav.public-nav.enhanced-nav { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px 16px; }
+ body>nav.public-nav.enhanced-nav a { width:100%; justify-content:center; margin:0; padding:10px 8px; font-size:12px; }
+ body>nav.enhanced-nav .nav-links a { width:100%; min-height:46px; }
+}
+
+.captcha-field:has(.login-light-hunt:not(.is-unavailable):not(.is-loading)) .captcha-actions #captcha-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

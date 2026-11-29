@@ -305,6 +305,15 @@
       if (nav.dataset.uiNav && nav.querySelector(".ui-nav-ink")) continue;
       nav.dataset.uiNav = "1";
       nav.classList.add("enhanced-nav");
+      if(nav.classList.contains('public-nav')&&!nav.dataset.publicCurrent){
+        nav.dataset.publicCurrent='1';
+        const syncCurrent=()=>{
+          for(const link of nav.querySelectorAll('a[href^="#"]')){
+            if(location.hash && link.getAttribute('href')===location.hash)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+          }
+        };
+        window.addEventListener('hashchange',syncCurrent);syncCurrent();
+      }
       for (const link of $$("a", nav)) {
         const icon = document.createElement("span");
         icon.className = "ui-nav-icon";
