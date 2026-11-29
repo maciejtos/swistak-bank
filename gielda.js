@@ -133,8 +133,8 @@
           v.animation = v.price.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 180 });
         }
       }
-      v.move.textContent = (move2 >= 0 ? "▲ +" : "▼ ") + pct.format(move2) + "%";
-      v.move.className = move2 >= 0 ? "market-up" : "market-down";
+      v.move.textContent = (move2 > 0 ? "▲ +" : move2 < 0 ? "▼ " : "") + pct.format(move2) + "%";
+      v.move.className = move2 > 0 ? "market-up" : move2 < 0 ? "market-down" : "market-flat";
       v.button.setAttribute("aria-pressed", String(a2.symbol === selected));
     }
     const a = E.assets.find((a2) => a2.symbol === selected), p = state.prices[selected], move = (p.price / p.open - 1) * 100;
@@ -210,8 +210,9 @@
     estimate();
   });
   $('market-search')?.addEventListener('input', event => {
-    const query=event.target.value.trim().toLocaleLowerCase('pl');let count=0;
-    for(const asset of E.assets){const row=views.get(asset.symbol).button.closest('tr');row.hidden=!(asset.symbol+' '+asset.name).toLocaleLowerCase('pl').includes(query);if(!row.hidden)count++;}
+    const fold=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLocaleLowerCase('pl');
+    const query=fold(event.target.value.trim());let count=0;
+    for(const asset of E.assets){const row=views.get(asset.symbol).button.closest('tr');row.hidden=!fold(asset.symbol+' '+asset.name).includes(query);if(!row.hidden)count++;}
     text('market-search-count',count+' z '+E.assets.length+' spółek');
   });
   async function refreshBroker() {

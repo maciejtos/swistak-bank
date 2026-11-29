@@ -19,7 +19,7 @@
     document.documentElement.dataset.networkBusy = String(pending.size > 0);
   });
   window.addEventListener("storage", (event) => {
-    if (event.key !== "swistak-ui-boot") return;
+    if (event.key !== "swistak-ui-boot" && event.key!==null) return;
     try { apply(JSON.parse(event.newValue || "null")); } catch { apply(null); }
   });
   window.applySwistakAppearance = apply;

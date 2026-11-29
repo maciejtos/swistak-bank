@@ -125,6 +125,7 @@ function start({ port = Number(process.env.PORT || 8765), file = process.env.SWI
           if (valid) {
             const next = crypto.randomBytes(32).toString("hex");
             db.transaction(() => {
+              db.sql.prepare('UPDATE Uzytkownicy SET data_ostatniego_logowania=? WHERE id_uzytkownika=?').run(new Date().toISOString(),user.id_uzytkownika);
               if (session) db.sql.prepare("DELETE FROM Sesje WHERE token=?").run(session.token);
               db.sql.prepare("INSERT INTO Sesje(token,login,expires,idle_expires,client_id) VALUES(?,?,?,?,?)").run(digest(next), user.login_uzytkownika, now + 8 * 36e5, now + 20 * 6e4, client.id);
               db.sql.prepare("UPDATE Uzytkownicy SET data_ostatniego_logowania=? WHERE id_uzytkownika=?").run((/* @__PURE__ */ new Date()).toISOString(), user.id_uzytkownika);

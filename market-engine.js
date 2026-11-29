@@ -28,7 +28,7 @@
       const p = s.prices[a.symbol];
       if (!p || ![p.price, p.previous, p.open].every((value) => Number.isSafeInteger(value) && value > 0) || !Array.isArray(p.history) || p.history.length < 2 || p.history.length > 90 || !p.history.every((value) => Number.isSafeInteger(value) && value > 0)) throw Error("Brak poprawnych notowań.");
     }
-    if (!Number.isSafeInteger(s.realized) || !Number.isSafeInteger(s.lastTick) || s.lastTick < 0 || !Number.isSafeInteger(s.tick) || s.tick < 0) throw Error("Nieprawidłowy stan sesji.");
+    if (!Number.isSafeInteger(s.realized) || !Number.isSafeInteger(s.lastTick) || s.lastTick < 0 || s.lastTick > 8640000000000000 || !Number.isSafeInteger(s.tick) || s.tick < 0) throw Error("Nieprawidłowy stan sesji.");
     for (const [symbol, p] of Object.entries(s.positions)) if (!asset(symbol) || !p || !Number.isSafeInteger(p.quantity) || p.quantity < 1 || !Number.isSafeInteger(p.basis) || p.basis < 0) throw Error("Nieprawidłowa pozycja w portfelu.");
     const orderIds = new Set();
     for (const o of s.orders) {
@@ -72,7 +72,9 @@
       s.cash -= value + cost;
     } else {
       if ((free.shares[o.symbol] || 0) < o.quantity) throw Error("Nie masz tylu wolnych akcji.");
-      const p = s.positions[o.symbol], basis = o.quantity === p.quantity ? p.basis : Math.round(p.basis * o.quantity / p.quantity);
+      const p = s.positions[o.symbol], denominator=BigInt(p.quantity);
+      const basis=o.quantity===p.quantity?p.basis:Number((BigInt(p.basis)*BigInt(o.quantity)+denominator/2n)/denominator);
+      if(!Number.isSafeInteger(s.cash+value-cost)||!Number.isSafeInteger(s.realized+value-cost-basis))throw Error('Wynik sprzedaży przekracza bezpieczny zakres obliczeń.');
       p.quantity -= o.quantity;
       p.basis -= basis;
       s.cash += value - cost;
@@ -88,12 +90,14 @@
   }
   function place(s, input, now = Date.now()) {
     check(s);
+    if(!Number.isSafeInteger(now)||now<0||now>8640000000000000)throw Error('Nieprawidłowy czas zlecenia.');
     const { symbol, side, kind } = input, quantity = Number(input.quantity), limit = kind === "limit" ? Number(input.limit) : null;
     if (!asset(symbol) || !["buy", "sell"].includes(side) || !["market", "limit"].includes(kind) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1e4) throw Error("Wybierz spółkę i podaj od 1 do 10 000 akcji.");
     if (kind === "limit" && (!Number.isSafeInteger(limit) || limit < 1 || limit > 1e8)) throw Error("Podaj poprawny limit ceny, do 1 000 000 zł.");
-    if (s.orders.filter((o2) => o2.status === "Oczekujące").length >= 20) throw Error("Możesz mieć do 20 oczekujących zleceń.");
+    const immediate=kind==='market'||side==='buy'&&s.prices[symbol].price<=limit||side==='sell'&&s.prices[symbol].price>=limit;
+    if (!immediate && s.orders.filter((o2) => o2.status === "Oczekujące").length >= 20) throw Error("Możesz mieć do 20 oczekujących zleceń.");
     const o = { id: id(), symbol, side, kind, quantity, limit, status: "Oczekujące", createdAt: now };
-    if (kind === "market" || side === "buy" && s.prices[symbol].price <= limit || side === "sell" && s.prices[symbol].price >= limit) {
+    if (immediate) {
       execute(s, o, now);
     } else {
       const free = available(s), value = limit * quantity;
@@ -115,7 +119,7 @@
   }
   function tick(s, now = Date.now(), random = Math.random) {
     check(s);
-    if (!Number.isSafeInteger(now) || now < s.lastTick || s.tick >= Number.MAX_SAFE_INTEGER) throw Error("Nieprawidłowy czas aktualizacji notowań.");
+    if (!Number.isSafeInteger(now) || now > 8640000000000000 || now < s.lastTick || s.tick >= Number.MAX_SAFE_INTEGER) throw Error("Nieprawidłowy czas aktualizacji notowań.");
     if (now - s.lastTick < 5e3) return { changed: false, filled: [] };
     s.lastTick = now;
     s.tick++;
@@ -133,7 +137,7 @@
       if (p.history.length > 90) p.history.shift();
     }
     const filled = [];
-    for (const o of s.orders) if (o.status === "Oczekujące" && (o.side === "buy" ? s.prices[o.symbol].price <= o.limit : s.prices[o.symbol].price >= o.limit)) {
+    for (const o of s.orders.filter(o=>o.status==="Oczekujące").sort((a,b)=>a.createdAt-b.createdAt)) if (o.status === "Oczekujące" && (o.side === "buy" ? s.prices[o.symbol].price <= o.limit : s.prices[o.symbol].price >= o.limit)) {
       try {
         execute(s, o, now);
         filled.push(o.id);

@@ -38,9 +38,12 @@ function open(file) {
   function read() {
     if (!sql.prepare("SELECT 1 FROM Uzytkownicy LIMIT 1").get()) return null;
     const accounts = new Map(all("Rachunki").map((a) => [a.id_klienta, a]));
+    const clients=new Map(all('Klienci').map(p=>[p.id_uzytkownika,p]));
+    const employees=new Map(all('Pracownicy').map(p=>[p.id_uzytkownika,p]));
     return { demoRecipientVersion: 1, users: all("Uzytkownicy").map((u) => {
-      const a = accounts.get(u.id_uzytkownika);
-      return { ...JSON.parse(u.payload), login: u.login_uzytkownika, haslo: u.haslo_uzytkownika, rola: u.id_roli, blocked: !u.czy_aktywny, ...a ? { rachunek: a.numer_konta, saldo: a.saldo_biezace / 100 } : {} };
+      const person=clients.get(u.id_uzytkownika)||employees.get(u.id_uzytkownika);
+      const a = accounts.get(clients.get(u.id_uzytkownika)?.id_klienta);
+      return { ...JSON.parse(u.payload), ...(person?{imie:person.imie,nazwisko:person.nazwisko}:{}), login: u.login_uzytkownika, haslo: u.haslo_uzytkownika, rola: u.id_roli, blocked: !u.czy_aktywny, ...a ? { rachunek: a.numer_konta, saldo: a.saldo_biezace / 100 } : {} };
     }), operations: all("Operacje").map((r) => ({ ...JSON.parse(r.payload), value: r.kwota / 100, title: r.tytul_przelewu })), recipients: all("Odbiorcy").map((r) => ({ ...JSON.parse(r.payload), name: r.nazwa_odbiorcy, account: r.numer_konta_odbiorcy })), loans: all("Wnioski_Pozyczkowe").map((r) => ({ ...JSON.parse(r.payload), status: r.status_wniosku, employee: r.id_pracownika })), orders: all("Zlecenia_Maklerskie").map((r) => ({ ...JSON.parse(r.payload), client:r.id_klienta, createdBy:r.id_pracownika_tworzacego || undefined, assignedTo:r.id_pracownika_prowadzacego || undefined, closedBy:r.id_pracownika_zamykajacego || undefined, symbol:r.symbol, quantity:r.ilosc, side:r.strona, price:r.limit_ceny==null?null:r.limit_ceny/100, status:r.status, date:r.data_zlozenia })) };
   }
   function save(db) {
