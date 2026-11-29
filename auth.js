@@ -1,5 +1,5 @@
 (() => {
-  let security = null, securityPending = null, current = null, snapshot = null, refreshVersion = 0, unloading = false;
+  let security = null, securityPending = null, current = null, snapshot = null, refreshVersion = 0, refreshPending = null, unloading = false;
   const requests = /* @__PURE__ */ new Set(), connectionMessage = location.hostname.endsWith(".github.io") ? "Ta strona jest opublikowana na GitHub Pages, które nie uruchamia serwera banku. Logowanie i operacje wymagają wersji działającej na Node.js. Wpisane dane są zachowane." : "Brak połączenia z bankiem. Uruchom Uruchom-bank.cmd i spróbuj ponownie. Wpisane dane są zachowane.";
   function error(message, code = "network", status) {
     return Object.assign(Error(message), { code, status });
@@ -69,19 +69,19 @@
   const ready = revalidate();
   ready.catch(() => {
   });
-  async function refresh() {
-    const version = ++refreshVersion;
-    const data = await rpc("Bank.data");
-    if (version === refreshVersion) {
-      snapshot = data;
-      current = data.current;
-    }
-    return data;
+  function refresh(force=false) {
+    if(refreshPending&&!force)return refreshPending;
+    const version=++refreshVersion;
+    const task=rpc('Bank.data').then(data=>{
+      if(version===refreshVersion){snapshot=data;current=data.current;}
+      return data;
+    }).finally(()=>{if(refreshPending===task)refreshPending=null;});
+    refreshPending=task;return task;
   }
   async function mutation(method, args) {
     const result = await rpc("Bank." + method, args);
     try {
-      await refresh();
+      await refresh(true);
     } catch (cause) {
       setTimeout(() => {
         if (!unloading) window.dispatchEvent(new CustomEvent("bank:refresh-needed", { detail: { message: "Operacja została zapisana, ale nie udało się odświeżyć widoku. Odśwież dane — nie wysyłaj operacji ponownie." } }));
