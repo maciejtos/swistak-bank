@@ -59,7 +59,7 @@ export class PrzyjacielSwistak {
     return key ? this.player.active ? (this.queue = [key], true) : (this.startScene(key), this.startLoop(), true) : false;
   }
   stop() {
-    this.queue.length = 0, this.player.active && this.player.rush(4);
+    this.queue.length = 0, this.player.active && this.player.rush(2);
   }
   setFollowCursor(on) {
     this.followCursor = !!on;
@@ -236,14 +236,14 @@ export class PrzyjacielSwistak {
     if (!REACTION_DURATIONS[kind]) return false;
     if (this.player.active) {
       this.pendingReaction = kind;
-      this.player.rush(3);
+      this.player.rush(1.6);
       return true;
     }
     if (this.reaction) {
       this.pendingReaction = this.reaction.kind === kind ? null : kind;
       return true;
     }
-    this.reaction = { kind, start: this.clock, duration: REACTION_DURATIONS[kind] };
+    this.reaction = { kind, start: this.clock, duration: REACTION_DURATIONS[kind] * 1.25 };
     this.lastReactionKind = kind;
     this.startLoop();
     return true;

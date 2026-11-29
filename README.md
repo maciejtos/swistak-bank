@@ -24,12 +24,20 @@ Nowe hasła mają 10–128 znaków. Hasła demonstracyjne pozostają bez zmian.
 
 ## Baza i jej prezentacja
 
-Baza odpowiada diagramowi `diagram-bazy.png`: 14 tabel bankowych, klucze obce i dodatkowe tabele techniczne. Kwoty są przechowywane w groszach. Kolumny `payload` przechowują dodatkowe ustawienia interfejsu. Operacje bankowe są wykonywane w transakcjach.
+Aktualna baza ma 17 tabel: 12 obsługuje funkcje banku, a 5 logowanie i ochronę formularzy. Kwoty są przechowywane w groszach. Kolumny `payload` zachowują dodatkowe dane profilu i szczegóły operacji. Operacje bankowe są wykonywane w transakcjach. Aktualne relacje odczytaj w DBeaverze z kluczy obcych; `diagram-bazy.png` przedstawia wcześniejszy model, sprzed uproszczenia.
+
+Usunięto nieużywane `Rachunki_Maklerskie` i `Aktywa_Maklerskie`. Zlecenia maklera wskazują klienta oraz pracowników, którzy je utworzyli, przejęli i zamknęli. Symbol, liczba jednostek, limit ceny i status mają osobne kolumny SQL. Symulator giełdy nadal działa niezależnie od zleceń maklera.
+
+Sesja jest powiązana z użytkownikiem i przeglądarką (`Klienci_Bezpieczenstwa`). Usunięcie wygasłego identyfikatora przeglądarki usuwa jego sesje i wyzwania CAPTCHA. `Limity_Zadan` celowo nie mają klucza obcego: dotyczą też anonimowych żądań, a ich klucze są skrótami, nie identyfikatorami klientów. Nieudane logowanie nieistniejącym loginem może mieć pustego użytkownika w `Logi_Logowania`.
+
+Tabele pożyczek, harmonogramu i historii statusów są wypełniane po złożeniu i obsłużeniu wniosku. Pusta tabela nie oznacza nieużywanej funkcji.
+
+Migracja w `server/migrations.cjs` wykonuje się raz przy uruchomieniu. Przed zmianą starej bazy tworzy spójną kopię SQLite `data/swistak.sqlite.before-schema-v1-*.bak`, uwzględniającą plik WAL. Zmiany struktury są transakcyjne. Jeżeli stare tabele maklerskie zawierają aktywa lub niezerowe środki, migracja zatrzymuje się bez usuwania tych danych.
 
 Do obejrzenia całej struktury, danych i relacji użyj [DBeaver Community](https://dbeaver.io/download/):
 
 1. Utwórz połączenie typu SQLite.
-2. Wskaż istniejący plik `C:\Users\Giovanni\Desktop\Świstak\data\swistak.sqlite`.
+2. Wskaż istniejący plik `C:\Uczelnia\Świstak\data\swistak.sqlite`.
 3. Otwórz węzeł Tables i zakładkę Diagram. Zakładki poszczególnych tabel pokazują dane i definicje SQL.
 
 Nie ma dodatkowego panelu bazy w aplikacji. Schemat źródłowy jest w `server/schema.sql`.
@@ -137,3 +145,11 @@ Archiwum zawiera źródła oraz gotowy katalog `public`, więc po rozpakowaniu m
 Katalogi `public` i `data` są ignorowane przez Git. Po sklonowaniu repozytorium przygotuj katalog strony poleceniem `python tools/prepare_site.py` (Python 3), a następnie uruchom `node server/server.cjs`. Zbudowany model Świstaka i licencja Three.js są dołączone. Zmiana źródeł modelu wymaga przebudowania przez `node tools/build-companion.cjs`.
 
 Jeżeli masz już klon repozytorium, rozpakuj paczkę do niego bez zastępowania katalogu `.git`. Sprawdź `git status`, potem wykonaj `git add .`, `git commit -m "Aktualizacja Świstak Bank"` i `git push`. Gdy zaczynasz nowe repozytorium, najpierw wykonaj `git init`, ustaw adres własnego repozytorium przez `git remote add origin ADRES_REPOZYTORIUM` i wypchnij wybraną gałąź. Bazy użytkowników nie dodawaj do repozytorium.
+
+Klient otwiera biuro maklerskie z Ofert. Składa własne zlecenie kupna lub sprzedaży z limitem, śledzi status i może wycofać dyspozycję przed przejęciem przez maklera. Rejestr maklerski jest przechowywany w SQLite. Portfel na stronie giełdy pozostaje osobnym modułem zapisanym w przeglądarce. Nazwy spółek nawiązują do Świstaka, sreberka, wafelka i Alp; istniejące symbole zachowano, aby nie zerować zapisanych portfeli.
+
+Panel inwestycyjny (`gielda.html`) łączy notowania, portfel, transakcje i rejestr zleceń. Jeden formularz umożliwia wybranie obsługi w panelu albo przez maklera. Zlecenia z obu źródeł są sortowane razem według daty, z oznaczeniem sposobu obsługi. Stary adres `makler.html` przekierowuje klienta do wspólnej historii; dla pracownika nadal otwiera panel obsługi.
+
+## Publikacja strony
+
+Po poprawnym sprawdzeniu gałęzi `main` GitHub Actions publikuje przygotowany katalog `public` pod adresem https://maciejtos.github.io/swistak-bank/. Publikowane są wyłącznie zasoby strony, bez bazy i kodu serwera. GitHub Pages nie wykonuje Node.js: publiczna strona startowa działa, a logowanie i operacje wymagają osobnego serwera aplikacji. Lokalnie pełna wersja działa przez `Uruchom-bank.cmd`.

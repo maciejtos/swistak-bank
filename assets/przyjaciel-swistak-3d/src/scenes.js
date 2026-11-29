@@ -5,6 +5,7 @@ export const ARM_KEYS = ["x", "y", "z", "px", "py", "pz", "rx", "ry", "rz", "ow"
   return out;
 };
 const ALL = channelList();
+const ARM_CHANNEL = Object.fromEntries(ALL.filter((key) => key.includes(".")).map((key) => [key, key.split(".")]));
 export function restFlat() {
   const f = {};
   for (const k of BODY_KEYS) f[k] = REST[k];
@@ -80,10 +81,9 @@ export function sampleChannels(chans, t, out) {
         v = (2 * u3 - 3 * u2 + 1) * vs[i] + (u3 - 2 * u2 + u) * h * m[i] + (-2 * u3 + 3 * u2) * vs[i + 1] + (u3 - u2) * h * m[i + 1];
       }
     }
-    if (ch.includes(".")) {
-      const [s, k] = ch.split(".");
-      out.arm[s][k] = v;
-    } else out[ch] = v;
+    const arm = ARM_CHANNEL[ch];
+    if (arm) out.arm[arm[0]][arm[1]] = v;
+    else out[ch] = v;
   }
   return out;
 }
@@ -135,10 +135,10 @@ export function buildScenes() {
     scenes.ksiazka = { label: "Książka", aliases: ["book", "ksiazka"], duration: end + 0.5, keys: [...seq.keys, { t: tH, L: Lhold }, { t: tH + 0.9, hp: 0.22, eyeP: 0.1, lid: 0.15, look: 0 }, ...read, { t: tH + 11, hp: 0.3, hy: 0, eyeP: 0.16 }, { t: tH + 12.2, hp: 0.05, hy: 0, eyeP: 0, lid: 0, L: Lhold }, ...stow.keys, { t: stowStart + 0.3, L: { ...PLAIN_L } }, { t: end + 0.5, turn: 0, yaw: 0, look: 1 }], events: [...seq.events, { t: 0, type: "followL", prop: "ksiazka", local: [-0.088, -0.045, 0] }, { t: tH + 0.7, type: "tween", prop: "ksiazka", param: "open", from: 0, to: 1, dur: 1.1 }, { t: tH + 5.6, type: "tween", prop: "ksiazka", param: "flip", from: 0, to: 1, dur: 0.9 }, { t: tH + 9.9, type: "tween", prop: "ksiazka", param: "flip", from: 0, to: 1, dur: 0.9 }, { t: tH + 12, type: "tween", prop: "ksiazka", param: "open", from: 1, to: 0, dur: 1 }, ...stow.events] };
   }
   {
-    const holdR = { x: -0.12, y: 0.56, z: 0.34, px: -0.7, py: -0.6, pz: -0.1, rx: -0.5, ry: -0.35, rz: -0.05 }, grip = { handRot: [holdR.rx, holdR.ry, holdR.rz], propRot: [-0.15, 0, 0], offset: [0.12, 0.06, 0.04] }, seq = takeOut({ hand: "R", prop: "sluchawki", hold: holdR, grip }), tH = seq.T, upR = { x: -0.17, y: 0.97, z: 0.1, px: -0.8, py: -0.3, pz: -0.4, rx: -0.2, ry: -0.9, rz: -0.3, fing: 0.9, follow: 0 }, upL = { follow: 1, x: 0.17, y: 0.97, z: 0.1, px: 0.8, py: -0.3, pz: -0.4, rx: -0.2, ry: 0.9, rz: 0.3, fing: 0.8, ow: 1 }, wearT = tH + 1.45, bobs = [];
+    const holdR = { x: -0.12, y: 0.56, z: 0.34, px: -0.7, py: -0.6, pz: -0.1, rx: -0.5, ry: -0.35, rz: -0.05 }, grip = { handRot: [holdR.rx, holdR.ry, holdR.rz], propRot: [-0.15, 0, 0], offset: [0.12, 0.06, 0.04] }, seq = takeOut({ hand: "R", prop: "sluchawki", hold: holdR, grip }), tH = seq.T, upR = { x: -0.17, y: 0.97, z: 0.1, px: -0.8, py: -0.3, pz: -0.4, rx: -0.2, ry: -0.9, rz: -0.3, fing: 0.9, follow: 0 }, upL = { follow: 0, x: 0.17, y: 0.97, z: 0.1, px: 0.8, py: -0.3, pz: -0.4, rx: -0.2, ry: 0.9, rz: 0.3, fing: 0.8, ow: 1 }, wearT = tH + 1.45, bobs = [];
     for (let i = 0; i < 20; i++) bobs.push({ t: wearT + 1.5 + i * 0.3, hp: 0.06 * (i % 2 ? -1 : 1), hr: 0.1 * Math.sin(i * 1.7), hy: 0.1 * Math.sin(i * 0.9), bob: i % 2 * -0.012, lean: i % 2 * 0.015, roll: 0.03 * Math.sin(i * 1.1), tail: 0.35 * Math.sin(i * 1.5), lid: 0.45 });
     const offT = wearT + 1.5 + 20 * 0.3 + 0.4, stowStart = offT + 2.2, stow = reverseSeq(seq, stowStart), end = stowStart + stow.T;
-    scenes.sluchawki = { label: "Słuchawki", aliases: ["headphones", "sluchawki"], duration: end + 0.5, keys: [...seq.keys, { t: tH + 0.2, hp: -0.05 }, { t: tH + 0.9, R: upR, L: upL, hp: -0.12, hy: 0, look: 0 }, { t: wearT, R: { ...upR, y: 0.93, z: 0.085 }, L: { ...upL, y: 0.93, z: 0.085 }, hp: -0.14 }, { t: wearT + 0.45, R: { ...upR, y: 0.9 }, L: { ...upL, y: 0.9, follow: 0 }, hp: -0.1 }, { t: wearT + 1, R: { ...PLAIN_R }, L: { ...PLAIN_L }, hp: 0 }, ...bobs, { t: offT - 0.3, hp: 0, hr: 0, hy: 0, bob: 0, lean: 0, roll: 0, tail: 0, lid: 0, R: { ...PLAIN_R }, L: { ...PLAIN_L } }, { t: offT, R: { ...upR, y: 0.92, z: 0.085, fing: 0.2 }, L: { ...upL, y: 0.92, z: 0.085, follow: 0, fing: 0.2 }, hp: -0.1 }, { t: offT + 0.5, R: { ...upR, y: 0.97, z: 0.1, fing: 0.95 }, L: { ...upL, follow: 1 }, hp: -0.14 }, { t: stowStart - 0.5, R: holdR, L: { ...upL, follow: 1, x: 0.075, y: 0.56, z: 0.34, rx: -0.5, ry: 0.35, rz: 0.05, py: -0.6, pz: -0.1 }, hp: 0 }, ...stow.keys, { t: stowStart + 0.3, L: { ...PLAIN_L } }, { t: end + 0.5, turn: 0, yaw: 0, look: 1 }], events: [...seq.events, { t: 0, type: "followL", prop: "sluchawki", local: [-0.18, 0, 0] }, { t: wearT, type: "mount", prop: "sluchawki", bone: "head", blend: 0.4 }, { t: offT + 0.15, type: "unmount", prop: "sluchawki", hand: "R", blend: 0.4, grip }, ...stow.events] };
+    scenes.sluchawki = { label: "Słuchawki", aliases: ["headphones", "sluchawki"], duration: end + 0.5, keys: [...seq.keys, { t: tH + 0.2, hp: -0.05 }, { t: tH + 0.9, R: upR, L: upL, hp: -0.12, hy: 0, look: 0 }, { t: wearT, R: { ...upR, y: 0.93, z: 0.085 }, L: { ...upL, y: 0.93, z: 0.085 }, hp: -0.14 }, { t: wearT + 0.45, R: { ...upR, y: 0.9 }, L: { ...upL, y: 0.9, follow: 0 }, hp: -0.1 }, { t: wearT + 1, R: { ...PLAIN_R }, L: { ...PLAIN_L }, hp: 0 }, ...bobs, { t: offT - 0.3, hp: 0, hr: 0, hy: 0, bob: 0, lean: 0, roll: 0, tail: 0, lid: 0, R: { ...PLAIN_R }, L: { ...PLAIN_L } }, { t: offT, R: { ...upR, y: 0.92, z: 0.085, fing: 0.2 }, L: { ...upL, y: 0.92, z: 0.085, follow: 0, fing: 0.2 }, hp: -0.1 }, { t: offT + 0.5, R: { ...upR, y: 0.97, z: 0.1, fing: 0.95 }, L: { ...upL, follow: 0 }, hp: -0.14 }, { t: stowStart - 0.5, R: holdR, L: { ...PLAIN_L }, hp: 0 }, ...stow.keys, { t: stowStart + 0.3, L: { ...PLAIN_L } }, { t: end + 0.5, turn: 0, yaw: 0, look: 1 }], events: [...seq.events, { t: wearT, type: "mount", prop: "sluchawki", bone: "head", blend: 0.4 }, { t: offT + 0.15, type: "unmount", prop: "sluchawki", hand: "R", blend: 0.4, grip }, ...stow.events] };
   }
   {
     const holdG = { x: -0.06, y: 0.7, z: 0.3, px: -0.7, py: -0.6, pz: -0.1, rx: -0.9, ry: -0.5, rz: -0.1 }, gripG = { handRot: [holdG.rx, holdG.ry, holdG.rz], propRot: [0, 0, 0], offset: [0.04, 0.02, 0.04] }, sG = takeOut({ hand: "R", prop: "okulary", hold: holdG, grip: gripG, speed: 1.15 }), tG = sG.T, faceR = { x: -0.07, y: 0.9, z: 0.25, px: -0.7, py: -0.3, pz: -0.4, rx: -0.9, ry: -0.7, rz: -0.1, fing: 0.9, follow: 0 }, putOn = tG + 1, restAfter = putOn + 1, newsStart = putOn + 2, holdNR = { x: -0.13, y: 0.64, z: 0.34, px: -0.7, py: -0.6, pz: -0.1, rx: -0.8, ry: -0.35, rz: -0.05 }, holdNL = mirrorArm(holdNR), gripN = { handRot: [holdNL.rx, holdNL.ry, holdNL.rz], propRot: [-0.22, Math.PI, 0], offset: [-0.125, 0.07, 0.04] }, sN = takeOut({ hand: "L", prop: "gazeta", hold: holdNL, grip: gripN, t0: newsStart }), tN = newsStart + sN.T, readStart = tN + 0.5, readEnd = readStart + 10, Rread = { ...holdNR, follow: 1, fing: 0.85, ow: 1 }, reading = [];
@@ -156,6 +156,18 @@ export function buildScenes() {
     keys.push({ t: t + 0.1, R: { ...up }, tail: 0, hr: 0 }), keys.push({ t: t + 0.9, R: { ...PLAIN_R }, hp: 0, lean: 0 }), scenes.powitanie = { label: "Powitanie", aliases: ["wave", "powitanie", "hello"], duration: t + 1.2, keys, events: [] };
   }
   for (const sc of Object.values(scenes)) sc.keys.push({ t: sc.duration, ...REST, L: { ...REST_ARM_L }, R: { ...REST_ARM_R } });
-  for (const sc of Object.values(scenes)) sc.keys = sc.keys.sort((a, b) => a.t - b.t), sc.events = sc.events.sort((a, b) => a.t - b.t), sc.chans = compileKeys(sc.keys);
+  const pace = 1.25;
+  for (const sc of Object.values(scenes)) {
+    sc.duration *= pace;
+    for (const key of sc.keys) key.t *= pace;
+    for (const event of sc.events) {
+      event.t *= pace;
+      if (event.dur != null) event.dur *= pace;
+      if (event.blend != null) event.blend *= pace;
+    }
+    sc.keys.sort((a, b) => a.t - b.t);
+    sc.events.sort((a, b) => a.t - b.t);
+    sc.chans = compileKeys(sc.keys);
+  }
   return scenes;
 }

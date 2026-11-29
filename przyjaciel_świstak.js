@@ -44,7 +44,7 @@
   let interactionAt = -Infinity, lastScrollY = scrollY, scrollReactionFrame = 0;
   let pet = null, failed = false, speechTimer = 0, idleTimer = 0, typingTimer = 0, sceneTimer = 0, pendingScene = null, lastReaction = -Infinity, lastSpeechAt = -Infinity, lastText = "", lastInput = Date.now(), pageActive = true, lastRandom = null, recent = [], initFrame = 0, initIdle = 0, initTimer = 0, initializing = false;
   const section = location.pathname.split("/").pop();
-  const pageScenes = { "przelew.html": "notes", "historia.html": "gazeta", "oferty.html": "ksiazka", "pozyczki.html": "ksiazka", "lokaty.html": "ksiazka", "kalkulator-lokaty.html": "ksiazka", "kantor.html": "notes", "pracownicy.html": "sluchawki", "makler.html": "gazeta" };
+  const pageScenes = { "przelew.html": "notes", "historia.html": "gazeta", "oferty.html": "ksiazka", "pozyczki.html": "ksiazka", "lokaty.html": "ksiazka", "kalkulator-lokaty.html": "ksiazka", "kantor.html": "notes", "pracownicy.html": "sluchawki", "makler.html": "gazeta", "gielda.html": "gazeta" };
   const jokes = ["Nie daj się zawinąć w sreberko.", "Grosz do grosza. Wafelek do wafelka.", "Ostatni wafelek? Mam jeszcze zapas.", "Nie śpię. Liczę zapasy.", "Wafelki chowam na później.", "Na dziś wystarczy mi spacer po górach.", "Ktoś tu otwiera wafelek?"];
   const behaviors = [{ scene: "spokoj", weight: 35, text: "Chwila górskiego spokoju." }, { scene: "notes", weight: 17, text: "Zapiszę sobie dobry pomysł." }, { scene: "ksiazka", weight: 17, text: "Pora na kilka stron." }, { scene: "gazeta", weight: 14, text: "Sprawdzę, co słychać w dolinie." }, { scene: "aparat", weight: 8, text: "Ten widok jest wart zdjęcia." }, { scene: "sluchawki", weight: 6, text: "Krótka przerwa na ulubiony kawałek." }, { scene: "powitanie", weight: 3, text: "Możesz mnie schować przyciskiem poniżej." }, { gesture: "wave", weight: 7, text: "Macham łapą na dobry dzień." }, { gesture: "think", weight: 10, text: "Chyba pora na przerwę." }, { gesture: "stretch", weight: 6, text: "Małe przeciągnięcie i wracam." }];
   const size = () => Math.min(mobile.matches ? 204 : 264, Math.max(96, innerHeight - 150));
@@ -222,9 +222,19 @@
       pet.show();
       pet.pause();
     }
-    const underground = "translateY(105%) scale(.68,.8)", rest = "translateY(0) scale(1)", start = current && current !== "none" ? current : hidden ? rest : underground;
-    const frames = hidden ? [{ transform: start }, { transform: "translateY(-5%) scale(1.03,.94)", offset: 0.18 }, { transform: underground }] : [{ transform: start }, { transform: "translateY(-7%) scale(.97,1.03)", offset: 0.78 }, { transform: rest }];
-    portalAnimation = wrap.animate(frames, { duration: hidden ? 520 : 620, easing: "cubic-bezier(.32,.05,.25,1)", fill: "both" });
+    const underground = "translateY(105%) scale(.76,.82)", rest = "translateY(0) scale(1)", start = current && current !== "none" ? current : hidden ? rest : underground;
+    const frames = hidden ? [
+      { transform: start },
+      { transform: "translateY(-3%) scale(1.02,.98)", offset: 0.16 },
+      { transform: "translateY(28%) scale(.95,.97)", offset: 0.65 },
+      { transform: underground }
+    ] : [
+      { transform: start },
+      { transform: "translateY(72%) scale(.83,.88)", offset: 0.42 },
+      { transform: "translateY(-3%) scale(1.02,.97)", offset: 0.82 },
+      { transform: rest }
+    ];
+    portalAnimation = wrap.animate(frames, { duration: hidden ? 860 : 940, easing: "cubic-bezier(.45,0,.55,1)", fill: "both" });
     const animation = portalAnimation;
     animation.finished.then(() => {
       if (token !== portalToken) return;
@@ -327,6 +337,9 @@
     lastInput = Date.now();
     return pet.react(kind);
   }
+  document.addEventListener('click', event => {
+    if(event.target.closest('[data-offer-filter],[data-offer-check]')) gesture('scout');
+  });
   document.addEventListener("swistak:interaction", (event) => gesture(event.detail?.kind === "shade" ? "peek" : event.detail?.kind));
   document.addEventListener("click", (event) => {
     const target = event.target.closest("button,a");

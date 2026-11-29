@@ -26,7 +26,7 @@
   }
   const publicFooterLinks = '<a href="index.html#konto">Konto i karta</a><a href="index.html#oszczedzanie">Oszczędzanie</a><a href="kontakt.html">Kontakt z bankiem</a>';
   const footerLinks = sessionUser?.rola === "klient" ? '<a href="oferty.html">Oferta banku</a><a href="przelew.html?widok=odbiorcy">Zapisani odbiorcy</a><a href="historia.html">Historia konta</a>' : sessionUser ? '<a href="' + (sessionUser.rola === "makler" ? "makler.html" : "pracownicy.html") + '">Panel pracownika</a><a href="kontakt.html">Kontakt z bankiem</a>' : publicFooterLinks;
-  footer.innerHTML = `<div class="footer-grid"><div class="footer-brand"><a href="index.html" class="footer-logo"><span aria-hidden="true">ś</span> Świstak Bank</a><p>Konto, przelewy i oszczędności.</p><address>ul. Lipowa 60<br>Postęp</address></div><div class="footer-contact"><h2>Kontakt</h2><a class="footer-phone" href="tel:+48433730730">+48 433 730 730</a><p>Poniedziałek - piątek, 8:00-18:00</p><a href="mailto:kontakt@swistakbank.pl">kontakt@swistakbank.pl</a></div><nav class="footer-links" aria-label="Przydatne strony"><h2>Na skróty</h2>${footerLinks}</nav></div><div class="footer-bottom"><span>© ${(/* @__PURE__ */ new Date()).getFullYear()} Świstak Bank</span><span>${presentation ? "" : "Dane konta są zapisane w bazie banku."}</span><a href="#main-content">Wróć na górę</a></div>`;
+  footer.innerHTML = `<div class="footer-grid"><div class="footer-brand"><a href="index.html" class="footer-logo"><span aria-hidden="true">ś</span> Świstak Bank</a><p>Konto, przelewy i oszczędności.</p><address>ul. Lipowa 60<br>Postęp</address></div><div class="footer-contact"><h2>Kontakt</h2><a class="footer-phone" href="tel:+48433730730">+48 433 730 730</a><p>Poniedziałek - piątek, 8:00-18:00</p><a href="mailto:kontakt@swistakbank.pl">kontakt@swistakbank.pl</a></div><nav class="footer-links" aria-label="Przydatne strony"><h2>Na skróty</h2>${footerLinks}</nav></div><div class="footer-bottom"><span>© ${(/* @__PURE__ */ new Date()).getFullYear()} Świstak Bank</span><span>Konto, płatności i inwestowanie.</span><a href="#main-content">Wróć na górę</a></div>`;
   const footerIcons = { "phone": "M5 3h4l2 5-3 2a16 16 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2C10 21 3 14 3 5a2 2 0 0 1 2-2Z", "mail": "M3 5h18v14H3ZM3 6l9 7 9-7", "card": "M3 5h18v14H3ZM3 10h18M6 15h4", "history": "M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2", "users": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M17 4a4 4 0 0 1 0 7M22 21v-2a4 4 0 0 0-3-3.87", "arrow": "M12 20V4M5 11l7-7 7 7", "bank": "M3 9l9-6 9 6ZM5 11v7M12 11v7M19 11v7M3 21h18", "save": "M3 20l5-7 4 3 9-12M15 4h6v6" };
   function footerIcon(link) {
     const href = link.getAttribute("href") || "";
@@ -123,10 +123,16 @@
   document.body.classList.toggle("page-hidden", document.hidden);
   document.addEventListener("visibilitychange", () => {
     document.body.classList.toggle("page-hidden", document.hidden);
-    for (const node of waveTargets) updateWave(node);
+    for (const node of waveTargets) {
+      if (!node.isConnected) { waveObserver?.unobserve(node); waveTargets.delete(node); }
+      else updateWave(node);
+    }
   });
   reduced.addEventListener?.("change", () => {
-    for (const node of waveTargets) updateWave(node);
+    for (const node of waveTargets) {
+      if (!node.isConnected) { waveObserver?.unobserve(node); waveTargets.delete(node); }
+      else updateWave(node);
+    }
   });
   const selector = "[data-reveal],.product-feature,.catalog-entry,.staff-section,.page-heading,.workspace-heading,.auth-heading,.account-summary,.cards-panel,.task-layout,.exchange-layout,.account-stats,.section-heading,.table-wrap,.empty-state,.history-toolbar,.filter-bar,.loan-layout,.contact-layout,.front-product-links,.site-footer,.card-application,.credit-card-application";
   if ("IntersectionObserver" in window) {

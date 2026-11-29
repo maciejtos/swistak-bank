@@ -37,7 +37,7 @@
   let rates = createRates(), timer = 0, hasQuote = false, lastQuote = "";
   const quoteLabel = document.createElement("span"), quoteValue = document.createElement("strong"), quoteDetail = document.createElement("span");
   quoteLabel.className = "exchange-result-label";
-  quoteLabel.textContent = "Otrzymasz w symulacji";
+  quoteLabel.textContent = "Otrzymasz według tego kursu";
   const pulses = /* @__PURE__ */ new Map();
   rows.innerHTML = Object.entries(currencies).map(([code, c]) => `<tr><th scope="row"><strong>${code}</strong><span class="currency-name">${c.name}</span></th><td data-rate="${code}-buy"></td><td data-rate="${code}-sell"></td></tr>`).join("");
   const cells = new Map([...rows.querySelectorAll("[data-rate]")].map((cell) => [cell.dataset.rate, cell])), cellViews = /* @__PURE__ */ new Map();
@@ -63,7 +63,7 @@
         };
       }
     }
-    updated.textContent = "Aktualizacja: " + time.format(/* @__PURE__ */ new Date()) + " · kursy symulowane";
+    updated.textContent = "Aktualizacja: " + time.format(/* @__PURE__ */ new Date()) + " · aktualizacja notowań";
   }
   function calculate() {
     try {
@@ -77,9 +77,21 @@
       if (quoteValue.textContent !== value) quoteValue.textContent = value;
       if (quoteDetail.textContent !== detail) quoteDetail.textContent = detail;
       amount.removeAttribute("aria-invalid");
+      from.removeAttribute("aria-invalid");
+      to.removeAttribute("aria-invalid");
       return true;
     } catch (error) {
       lastQuote = "";
+      const sameCurrency = from.value === to.value;
+      if (sameCurrency) {
+        amount.removeAttribute("aria-invalid");
+        from.setAttribute("aria-invalid", "true");
+        to.setAttribute("aria-invalid", "true");
+      } else {
+        amount.setAttribute("aria-invalid", "true");
+        from.removeAttribute("aria-invalid");
+        to.removeAttribute("aria-invalid");
+      }
       if (result.className !== "error" || result.textContent !== error.message) {
         result.className = "error";
         result.textContent = error.message;
@@ -91,6 +103,9 @@
     if (!hasQuote) return;
     if (amount.value === "") {
       lastQuote = "";
+      amount.removeAttribute("aria-invalid");
+      from.removeAttribute("aria-invalid");
+      to.removeAttribute("aria-invalid");
       result.className = "";
       result.textContent = "Wpisz kwotę, aby przeliczyć walutę.";
       return;
@@ -98,7 +113,7 @@
     calculate();
   }
   form.addEventListener("submit", (event) => {
-    event.preventDefault(), hasQuote = calculate();
+    event.preventDefault(), hasQuote = true, calculate();
   }), form.addEventListener("input", () => {
     updateQuote();
   }), form.addEventListener("change", () => {
@@ -111,7 +126,7 @@
     if (document.hidden) return;
     const previous = rates;
     rates = nextRates(rates), paint(previous);
-    if (!form.contains(document.activeElement)) updateQuote();
+    updateQuote();
   }
   function schedule() {
     clearInterval(timer), timer = 0, document.hidden || (timer = setInterval(refresh, 5e3));

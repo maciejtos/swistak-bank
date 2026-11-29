@@ -24,6 +24,8 @@ function open(file) {
   sql.exec("PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF;");
   const sessionColumns = new Set(sql.prepare("PRAGMA table_info(Sesje)").all().map((c) => c.name));
   for (const [name, type] of [["idle_expires", "INTEGER NOT NULL DEFAULT 0"], ["client_id", "TEXT"]]) if (!sessionColumns.has(name)) sql.exec(`ALTER TABLE Sesje ADD COLUMN ${name} ${type}`);
+  try { require("./migrations.cjs").migrate(sql, file); }
+  catch (error) { sql.close(); throw error; }
   try {
     fs.chmodSync(file, 384);
   } catch {
@@ -39,7 +41,7 @@ function open(file) {
     return { demoRecipientVersion: 1, users: all("Uzytkownicy").map((u) => {
       const a = accounts.get(u.id_uzytkownika);
       return { ...JSON.parse(u.payload), login: u.login_uzytkownika, haslo: u.haslo_uzytkownika, rola: u.id_roli, blocked: !u.czy_aktywny, ...a ? { rachunek: a.numer_konta, saldo: a.saldo_biezace / 100 } : {} };
-    }), operations: all("Operacje").map((r) => ({ ...JSON.parse(r.payload), value: r.kwota / 100, title: r.tytul_przelewu })), recipients: all("Odbiorcy").map((r) => ({ ...JSON.parse(r.payload), name: r.nazwa_odbiorcy, account: r.numer_konta_odbiorcy })), loans: all("Wnioski_Pozyczkowe").map((r) => ({ ...JSON.parse(r.payload), status: r.status_wniosku, employee: r.id_pracownika })), orders: all("Zlecenia_Maklerskie").map((r) => JSON.parse(r.payload)) };
+    }), operations: all("Operacje").map((r) => ({ ...JSON.parse(r.payload), value: r.kwota / 100, title: r.tytul_przelewu })), recipients: all("Odbiorcy").map((r) => ({ ...JSON.parse(r.payload), name: r.nazwa_odbiorcy, account: r.numer_konta_odbiorcy })), loans: all("Wnioski_Pozyczkowe").map((r) => ({ ...JSON.parse(r.payload), status: r.status_wniosku, employee: r.id_pracownika })), orders: all("Zlecenia_Maklerskie").map((r) => ({ ...JSON.parse(r.payload), client:r.id_klienta, createdBy:r.id_pracownika_tworzacego || undefined, assignedTo:r.id_pracownika_prowadzacego || undefined, closedBy:r.id_pracownika_zamykajacego || undefined, symbol:r.symbol, quantity:r.ilosc, side:r.strona, price:r.limit_ceny==null?null:r.limit_ceny/100, status:r.status, date:r.data_zlozenia })) };
   }
   function save(db) {
     for (const [id, name] of Object.entries({ klient: "Klient", admin: "Administrator", obsluga: "Obsługa klienta", doradca: "Doradca kredytowy", makler: "Makler" })) put("RoleKont", { id_roli: id, nazwa_roli: name });
@@ -51,7 +53,6 @@ function open(file) {
       if (u.rola === "klient") {
         put("Klienci", { id_klienta: u.login, id_uzytkownika: u.login, imie: u.imie, nazwisko: u.nazwisko, czy_aktywny: u.blocked ? 0 : 1 });
         put("Rachunki", { id_rachunku: u.login, id_klienta: u.login, numer_konta: u.rachunek, saldo_biezace: cents(u.saldo), dostepne_srodki: cents(u.saldo), waluta: "PLN", czy_aktywny: u.blocked ? 0 : 1 });
-        put("Rachunki_Maklerskie", { id_rachunku_maklerskiego: u.login, id_klienta: u.login, numer_rachunku_inwestycyjnego: "INV-" + u.login, wartosc_portfela: 0, czy_aktywny: u.blocked ? 0 : 1 });
       } else put("Pracownicy", { id_pracownika: u.login, id_uzytkownika: u.login, imie: u.imie, nazwisko: u.nazwisko, stanowisko: u.rola, czy_aktywny: u.blocked ? 0 : 1 });
     }
     const client = (login) => db.users.some((u) => u.login === login && u.rola === "klient") ? login : null;
@@ -65,14 +66,16 @@ function open(file) {
       if (old?.status_wniosku !== l.status) sql.prepare("INSERT INTO Historia_Statusow_Wnioskow(id_wniosku,stary_status,nowy_status,data_zmiany) VALUES(?,?,?,?)").run(l.id, old?.status_wniosku || null, l.status, (/* @__PURE__ */ new Date()).toISOString());
       if (["Zaakceptowany", "Spłacony"].includes(l.status)) {
         put("Pozyczki", { id_pozyczki: l.id, id_wniosku: l.id, id_rachunku: l.owner, kwota_calkowita: cents(l.total), kapital_do_splaty: Math.max(0, cents(l.total) - cents(l.paid)), wysokosc_raty: cents(l.payment) });
+        const totalCents = cents(l.total), base = Math.floor(totalCents / l.months), extra = totalCents % l.months;
         for (let i = 1; i <= l.months; i++) {
-          const date = new Date(l.date);
-          date.setUTCMonth(date.getUTCMonth() + i);
-          put("Harmonogram_Splat", { id_raty: l.id + ":" + i, id_pozyczki: l.id, numer_raty: i, data_wymagalnosci: date.toISOString(), kwota_raty: i === l.months ? cents(l.total) - cents(l.payment) * (i - 1) : cents(l.payment), status_oplacenia: i <= (l.installmentsPaid || 0) ? "Opłacona" : "Oczekująca" });
+          const date = new Date(l.approvedAt || l.date);
+          const monthEnd = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + i + 1, 0));
+          date.setUTCFullYear(monthEnd.getUTCFullYear(), monthEnd.getUTCMonth(), Math.min(date.getUTCDate(), monthEnd.getUTCDate()));
+          put("Harmonogram_Splat", { id_raty: l.id + ":" + i, id_pozyczki: l.id, numer_raty: i, data_wymagalnosci: date.toISOString(), kwota_raty: base + (i <= extra ? 1 : 0), status_oplacenia: i <= (l.installmentsPaid || 0) ? "Opłacona" : "Oczekująca" });
         }
       }
     }
-    for (const o of db.orders) put("Zlecenia_Maklerskie", { id: o.id, id_klienta: o.client, payload: JSON.stringify(o) });
+    for (const o of db.orders) put("Zlecenia_Maklerskie", { id: o.id, id_klienta: o.client, id_pracownika_tworzacego: o.createdBy || null, id_pracownika_prowadzacego: o.assignedTo || null, id_pracownika_zamykajacego: o.closedBy || null, symbol: o.symbol, ilosc: o.quantity, strona: o.side, limit_ceny: o.price == null ? null : cents(o.price), status: o.status, data_zlozenia: o.date, payload: JSON.stringify(o) });
   }
   return { sql, read, save, hash, verify, transaction(fn) {
     sql.exec("BEGIN IMMEDIATE");

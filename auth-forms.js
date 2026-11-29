@@ -2,7 +2,7 @@
   const form = document.getElementById("form-logowanie") || document.getElementById("form-rejestracja");
   if (!form) return;
   const login = form.id === "form-logowanie", message = document.getElementById(login ? "blad" : "komunikat"), submit = form.querySelector('button[type="submit"]'), refresh = document.getElementById("captcha-refresh"), status = document.getElementById("captcha-status"), serverHelp = form.querySelector(".captcha-server-help");
-  let challenge = null, refreshing = false, busy = false, expiryTimer = 0, expiresAt = 0, connectionFailed = false;
+  let challenge = null, refreshing = false, busy = false, expiryTimer = 0, expiresAt = 0, connectionFailed = false, generation = 0;
   const Captcha = login ? LightHuntCaptcha : WaferCaptcha;
   const game = new Captcha(form.querySelector(".wafer-game"), () => {
     submit.disabled = busy;
@@ -30,6 +30,7 @@
   });
   async function renew() {
     if (refreshing) return;
+    const ticket = ++generation;
     clearTimeout(expiryTimer);
     refreshing = true;
     challenge = null;
@@ -39,7 +40,9 @@
     game.reset();
     status.textContent = "Przygotowanie weryfikacji…";
     try {
-      challenge = await Auth.captcha(login ? "login" : "register");
+      const next = await Auth.captcha(login ? "login" : "register");
+      if (ticket !== generation || !navigator.onLine) return;
+      challenge = next;
       game.reset(challenge);
       connectionFailed = false;
       serverHelp.hidden = true;
@@ -48,11 +51,13 @@
       expiresAt = Date.now() + Math.max(1e3, (challenge.expiresIn - 1) * 1e3);
       expiryTimer = setTimeout(expire, expiresAt - Date.now());
     } catch (error) {
+      if (ticket !== generation) return;
       connectionFailed = ["network", "backend"].includes(error.code);
       serverHelp.hidden = !connectionFailed;
       status.textContent = error.message;
       refresh.textContent = connectionFailed ? "Połącz ponownie" : "Spróbuj ponownie";
     } finally {
+      if (ticket !== generation) return;
       refreshing = false;
       refresh.disabled = busy;
       submit.disabled = busy || !game.complete;
@@ -67,6 +72,8 @@
     if (connectionFailed && !busy) renew();
   });
   window.addEventListener("offline", () => {
+    generation++;
+    refreshing = false;
     clearTimeout(expiryTimer);
     challenge = null;
     expiresAt = 0;
@@ -77,6 +84,12 @@
     refresh.textContent = "Połącz ponownie";
     status.textContent = "Brak połączenia. Wpisane dane są zachowane. Po odzyskaniu połączenia spróbuj ponownie.";
   });
+  if(!login) {
+    const password=document.getElementById('haslo'), repeat=document.getElementById('haslo2');
+    const validate=event=>{repeat.setCustomValidity(repeat.value && repeat.value!==password.value?'Hasła nie są takie same.':'');if(event.target===password)repeat.dispatchEvent(new Event('input',{bubbles:true}));};
+    password.addEventListener('input',validate);repeat.addEventListener('input',validate);
+    form.addEventListener('reset',()=>repeat.setCustomValidity(''));
+  }
   if (login) {
     const params = new URLSearchParams(location.search), demoRequested = params.get("demo") === "1", suggested = params.get("login");
     if (suggested) document.getElementById("login").value = suggested.slice(0, 160);
@@ -163,6 +176,8 @@
     }
   });
   window.addEventListener("pagehide", () => {
+    generation++;
+    refreshing = false;
     clearTimeout(expiryTimer);
     game.stop();
   });

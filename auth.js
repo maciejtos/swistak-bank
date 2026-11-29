@@ -1,10 +1,11 @@
 (() => {
   let security = null, securityPending = null, current = null, snapshot = null, refreshVersion = 0, unloading = false;
-  const requests = /* @__PURE__ */ new Set(), connectionMessage = "Brak połączenia z bankiem. Uruchom Uruchom-bank.cmd i spróbuj ponownie. Wpisane dane są zachowane.";
+  const requests = /* @__PURE__ */ new Set(), connectionMessage = location.hostname.endsWith(".github.io") ? "Ta strona jest opublikowana na GitHub Pages, które nie uruchamia serwera banku. Logowanie i operacje wymagają wersji działającej na Node.js. Wpisane dane są zachowane." : "Brak połączenia z bankiem. Uruchom Uruchom-bank.cmd i spróbuj ponownie. Wpisane dane są zachowane.";
   function error(message, code = "network", status) {
     return Object.assign(Error(message), { code, status });
   }
   async function requestJSON(url, options = {}) {
+    if(location.hostname.endsWith(".github.io") && url.startsWith("/api/"))throw error(connectionMessage,"hosting");
     if (!["http:", "https:"].includes(location.protocol)) throw error(connectionMessage);
     const read = !options.method || options.method === "GET";
     for (let attempt = 0; attempt < (read ? 2 : 1); attempt++) {
@@ -92,7 +93,12 @@
     const result = await rpc("Auth.zaloguj", args);
     if (result) {
       snapshot = null;
-      await revalidate();
+      try {
+        await revalidate();
+      } catch {
+        // The login response already confirmed success. The next page retries loading the session.
+        current = null;
+      }
     }
     return result;
   }
@@ -131,7 +137,8 @@
     if (!Number.isFinite(principal) || principal <= 0 || principal > 1e10 || Math.abs(principal * 100 - Math.round(principal * 100)) > 1e-4) throw Error("Podaj dodatnią kwotę z maksymalnie dwoma miejscami po przecinku.");
     if (!Number.isInteger(n) || n < 1 || n > 120) throw Error("Okres musi wynosić 1–120 miesięcy.");
     const rate = 0.08 / 12, exact = principal * rate / (1 - Math.pow(1 + rate, -n));
-    return { payment: Math.max(0.01, Math.round(exact * 100) / 100), total: Math.max(principal, Math.round(exact * n * 100) / 100), rate: 8 };
+    const totalCents = Math.max(Math.round(principal * 100), Math.round(exact * n * 100));
+    return { payment: Math.ceil(totalCents / n) / 100, total: totalCents / 100, rate: 8 };
   }, account(value) {
     const s = value.replace(/\s/g, "").toUpperCase();
     if (!/^PL\d{26}$/.test(s)) throw Error("Podaj polski numer rachunku: PL i 26 cyfr.");
@@ -152,13 +159,37 @@
     unloading = false;
     if (event.persisted) {
       const previous = current?.login;
+      const main = previous && document.querySelector("main");
+      if (main) main.hidden = true;
       security = null;
-      revalidate().then((user) => {
+      revalidate().then(async (user) => {
         if (previous && user?.login !== previous) {
           snapshot = null;
           location.replace("logowanie.html");
-        } else if (snapshot) return refresh();
-      }).catch(() => {
+          return;
+        }
+        if (snapshot) {
+          await refresh();
+          window.dispatchEvent(new Event("bank:page-refreshed"));
+        }
+        if (main) main.hidden = false;
+      }).catch((cause) => {
+        if (cause.status === 401) {
+          location.replace("logowanie.html");
+          return;
+        }
+        if (!main) return;
+        document.getElementById("session-check-error")?.remove();
+        const notice = document.createElement("div"), message = document.createElement("p"), retry = document.createElement("button");
+        notice.id = "session-check-error";
+        notice.setAttribute("role", "alert");
+        notice.className = "connection-error";
+        message.textContent = "Nie można zweryfikować sesji. Odśwież stronę, aby ponowić próbę.";
+        retry.type = "button";
+        retry.textContent = "Spróbuj ponownie";
+        retry.onclick = () => location.reload();
+        notice.append(message, retry);
+        main.after(notice);
       });
     }
   });

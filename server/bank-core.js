@@ -54,7 +54,11 @@
   }
   function newAccount() {
     let body = "";
-    for (let i = 0; i < 24; i++) body += Math.floor(Math.random() * 10);
+    while (body.length < 24) {
+      const random = new Uint32Array(24);
+      crypto.getRandomValues(random);
+      for (const value of random) if (value < 4294967290 && body.length < 24) body += value % 10;
+    }
     let r = 0;
     for (const d of body + "252100") r = (r * 10 + Number(d)) % 97;
     return "PL" + String(98 - r).padStart(2, "0") + body;
@@ -69,11 +73,20 @@
   }, zarejestruj(imie, nazwisko, haslo) {
     return transact((db) => {
       if (!imie.trim() || !nazwisko.trim() || !haslo) throw Error("Wypełnij wszystkie pola.");
-      if (typeof haslo !== "string" || haslo.length < 6) throw Error("Hasło musi mieć co najmniej 6 znaków.");
+      if (typeof haslo !== "string" || haslo.length < 10 || haslo.trim().length < 10) throw Error("Hasło musi mieć co najmniej 10 znaków innych niż same spacje.");
       if (haslo.length > 128) throw Error("Hasło może mieć maksymalnie 128 znaków.");
       if (imie.trim().length > 60 || nazwisko.trim().length > 80) throw Error("Imię lub nazwisko jest za długie.");
       const login = (imie.trim() + "." + nazwisko.trim()).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l").replace(/\s/g, "");
-      return db.users.some((u) => u.login === login) ? null : (db.users.push({ login, haslo, imie: imie.trim(), nazwisko: nazwisko.trim(), rola: "klient", rachunek: newAccount(), saldo: 0 }), login);
+      if (!/^[a-z0-9][a-z0-9.-]*\.[a-z0-9][a-z0-9.-]*$/.test(login) || login.length > 80) throw Error("Podaj imię i nazwisko umożliwiające utworzenie loginu.");
+      if (db.users.some((u) => u.login === login)) return null;
+      let number;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        number = newAccount();
+        if (!db.users.some((u) => u.rachunek === number)) break;
+      }
+      if (db.users.some((u) => u.rachunek === number)) throw Error("Nie udało się nadać unikalnego numeru rachunku. Spróbuj ponownie.");
+      db.users.push({ login, haslo, imie: imie.trim(), nazwisko: nazwisko.trim(), rola: "klient", rachunek: number, saldo: 0 });
+      return login;
     });
   }, biezacy() {
     const user = me(read());
@@ -123,7 +136,8 @@
     const principal = money(value) / 100, n = Number(months);
     if (!Number.isInteger(n) || n < 1 || n > 120) throw Error("Okres musi wynosić 1-120 miesięcy.");
     const rate = 0.08 / 12, exact = principal * rate / (1 - Math.pow(1 + rate, -n));
-    return { payment: Math.max(0.01, Math.round(exact * 100) / 100), total: Math.max(principal, Math.round(exact * n * 100) / 100), rate: 8 };
+    const totalCents = Math.max(amount(principal), Math.round(exact * n * 100));
+    return { payment: Math.ceil(totalCents / n) / 100, total: totalCents / 100, rate: 8 };
   }, cancelLoan(id) {
     transact((db) => {
       const u = requireUser(db, ["klient"]), l = db.loans.find((l2) => l2.id === id && l2.owner === u.login);
@@ -134,7 +148,7 @@
     transact((db) => {
       const u = requireUser(db, ["klient"]), l = db.loans.find((l2) => l2.id === id && l2.owner === u.login);
       if (!l || l.status !== "Zaakceptowany") throw Error("Pożyczka nie jest aktywna.");
-      const q = this.quote(l.value, l.months), total = amount(l.total || q.total), paid = amount(l.paid || 0), installment = amount(l.payment || q.payment), completed = l.installmentsPaid ?? Math.floor(paid / installment), cents = completed >= l.months - 1 ? total - paid : Math.min(installment, total - paid);
+      const q = l.total ? null : this.quote(l.value, l.months), total = amount(l.total || q.total), paid = amount(l.paid || 0), installment = amount(l.payment || q?.payment || 0.01), completed = l.installmentsPaid ?? Math.floor(paid / installment), remaining = Math.max(1, l.months - completed), due = total - paid, cents = Math.ceil(due / remaining);
       if (cents <= 0) throw Error("Pożyczka została spłacona.");
       if (amount(u.saldo) < cents) throw Error("Brak środków na ratę.");
       u.saldo = (amount(u.saldo) - cents) / 100, l.paid = (paid + cents) / 100, l.installmentsPaid = completed + 1, paid + cents >= total && (l.status = "Spłacony"), db.operations.push({ id: crypto.randomUUID(), date: (/* @__PURE__ */ new Date()).toISOString(), from: u.login, to: "bank", account: u.rachunek, name: "Świstak Bank", title: "Spłata raty pożyczki", value: cents / 100 });
@@ -178,6 +192,7 @@
   }, removeRecipient(id) {
     transact((db) => {
       const u = requireUser(db, ["klient"]);
+      if (!db.recipients.some((r) => r.id === id && r.owner === u.login)) throw Error("Nie znaleziono odbiorcy.");
       db.recipients = db.recipients.filter((r) => r.id !== id || r.owner !== u.login);
     });
   }, loan(value, months, purpose) {
@@ -186,6 +201,7 @@
       if (cents > 1e7) throw Error("Maksymalna kwota pożyczki to 100 000 zł.");
       if (!Number.isInteger(Number(months)) || months < 1 || months > 120 || !purpose.trim()) throw Error("Podaj cel oraz okres od 1 do 120 miesięcy.");
       const q = this.quote(value, months);
+      if (Math.round(q.total * 100) < Number(months)) throw Error("Kwota jest za mała dla wybranego okresu: każda rata musi wynosić co najmniej 0,01 zł.");
       db.loans.push({ payment: q.payment, total: q.total, rate: q.rate, paid: 0, id: crypto.randomUUID(), owner: u.login, value: cents / 100, months: Number(months), purpose: purpose.trim(), status: "Nowy", date: (/* @__PURE__ */ new Date()).toISOString() });
     });
   }, decide(id, decision) {
@@ -195,7 +211,7 @@
       if (!l || !["Nowy", "W trakcie obsługi"].includes(l.status) || !["Zaakceptowany", "Odrzucony"].includes(decision)) throw Error("Nie można zmienić tego wniosku.");
       const u = db.users.find((u2) => u2.login === l.owner);
       if (!u || u.blocked) throw Error("Konto klienta jest niedostępne.");
-      l.status = decision, decision === "Zaakceptowany" && (u.saldo = (amount(u.saldo) + amount(l.value)) / 100, db.operations.push({ id: crypto.randomUUID(), date: (/* @__PURE__ */ new Date()).toISOString(), from: "bank", to: u.login, account: u.rachunek, name: "Świstak Bank", title: "Wypłata pożyczki", value: l.value }));
+      l.status = decision, decision === "Zaakceptowany" && (l.approvedAt = (/* @__PURE__ */ new Date()).toISOString(), u.saldo = (amount(u.saldo) + amount(l.value)) / 100, db.operations.push({ id: crypto.randomUUID(), date: l.approvedAt, from: "bank", to: u.login, account: u.rachunek, name: "Świstak Bank", title: "Wypłata pożyczki", value: l.value }));
     });
   }, handle(id) {
     transact((db) => {
@@ -212,19 +228,22 @@
     });
   }, employee(login, password, role) {
     transact((db) => {
-      if (requireUser(db, ["admin"]), login = login.trim().toLowerCase(), !login || password.length < 6 || !["obsluga", "doradca", "makler", "admin"].includes(role)) throw Error("Podaj login, hasło (min. 6 znaków) i rolę.");
+      requireUser(db, ["admin"]);
+      login = String(login).trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9._-]{0,79}$/.test(login) || typeof password !== "string" || password.length < 10 || password.length > 128 || password.trim().length < 10 || !["obsluga", "doradca", "makler", "admin"].includes(role)) throw Error("Podaj poprawny login, hasło od 10 do 128 znaków i rolę.");
       if (db.users.some((u) => u.login === login)) throw Error("Login jest zajęty.");
       db.users.push({ login, haslo: password, imie: roles[role], nazwisko: "", rola: role, rachunek: "", saldo: 0 });
     });
   }, order(client, symbol, quantity, settings = {}) {
     transact((db) => {
-      const actor = requireUser(db, ["makler"]);
+      const actor = requireUser(db, ["makler", "klient"]);
+      if (actor.rola === "klient" && client !== actor.login) throw Error("Możesz składać zlecenia tylko na własnym koncie.");
       symbol = String(symbol || "").trim().toUpperCase();
       quantity = Number(quantity);
-      const side = settings.side || "buy", price = settings.price == null ? null : Number(settings.price);
+      const side = settings.side || "buy", price = settings.price == null || typeof settings.price === "string" && !settings.price.trim() ? null : Number(settings.price);
       if (!db.users.some((u) => u.login === client && u.rola === "klient" && !u.blocked) || !/^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(symbol) || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1e6 || !["buy", "sell"].includes(side)) throw Error("Wybierz klienta, symbol instrumentu i liczbę jednostek od 1 do 1 000 000.");
       if (price !== null && (!Number.isFinite(price) || price <= 0 || price > 1e6 || Math.abs(price * 100 - Math.round(price * 100)) > 1e-4)) throw Error("Podaj poprawny limit ceny, maksymalnie 1 000 000 zł.");
-      db.orders.push({ id: crypto.randomUUID(), client, symbol, quantity, side, price, status: "Przyjęte", date: (/* @__PURE__ */ new Date()).toISOString(), createdBy: actor.login });
+      db.orders.push({ id: crypto.randomUUID(), client, symbol, quantity, side, price, status: "Przyjęte", date: (/* @__PURE__ */ new Date()).toISOString(), createdBy: actor.rola === "makler" ? actor.login : undefined, submittedBy: actor.login });
     });
   }, handleOrder(id) {
     return transact((db) => {
@@ -236,11 +255,13 @@
     });
   }, cancelOrder(id) {
     return transact((db) => {
-      const actor = requireUser(db, ["makler"]);
+      const actor = requireUser(db, ["makler", "klient"]);
       const order = db.orders.find((o) => o.id === id);
+      if (actor.rola === "klient" && (!order || order.client !== actor.login || order.status !== "Przyjęte")) throw Error("Możesz wycofać tylko własne zlecenie, zanim makler rozpocznie obsługę.");
       if (!order || !["Przyjęte", "W realizacji"].includes(order.status)) throw Error("Nie można anulować tego zlecenia.");
       order.status = "Anulowane";
-      order.closedBy = actor.login;
+      order.closedBy = actor.rola === "makler" ? actor.login : undefined;
+      order.cancelledBy = actor.login;
       order.closedAt = (/* @__PURE__ */ new Date()).toISOString();
     });
   }, finishOrder(id) {

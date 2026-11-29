@@ -115,7 +115,7 @@ export class Player {
       const u = Math.min(1, tw.t / tw.dur);
       this.applyTween(tw, u), u >= 1 && this.tweens.splice(i, 1);
     }
-    if (this.blends.size) for (const p of [...this.blends]) {
+    if (this.blends.size) for (const p of this.blends) {
       const b = p.userData.blend;
       b.t += dt;
       const u = ease(b.t / b.dur);

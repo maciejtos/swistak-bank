@@ -1,4 +1,5 @@
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm"), crypto = require("node:crypto");
+const { createGzip } = require("node:zlib");
 const { open, hash, verifyAsync } = require("./database.cjs");
 const { createSecurity, validateCall, RequestError, digest } = require("./security.cjs");
 const root = path.resolve(__dirname, ".."), publicRoot = path.join(root, "public"), core = fs.readFileSync(path.join(__dirname, "bank-core.js"), "utf8");
@@ -25,6 +26,12 @@ function readBody(req) {
       }
     });
     req.on("error", () => {
+      if (!done) {
+        done = true;
+        reject(new RequestError("Przerwano żądanie."));
+      }
+    });
+    req.on("close", () => {
       if (!done) {
         done = true;
         reject(new RequestError("Przerwano żądanie."));
@@ -184,9 +191,23 @@ function start({ port = Number(process.env.PORT || 8765), file = process.env.SWI
           return res.end();
         }
         if (ext !== ".html") res.setHeader("Cache-Control", url.searchParams.has("v") ? "public, max-age=31536000, immutable" : "public, max-age=3600");
-        res.writeHead(200, { "Content-Type": types[ext] });
+        // Validate cached files without sending their contents again.
+        const compress = stat.size > 1024 && /\.(html|js|mjs|css|svg|json|txt)$/.test(ext) && /\bgzip\b(?!\s*;\s*q=0(?:[.,]0*)?(?:[,\s]|$))/i.test(req.headers["accept-encoding"] || "");
+        const etag = 'W/"' + stat.size.toString(16) + '-' + stat.mtimeMs.toString(16) + '"';
+        res.setHeader("ETag", etag);
+        res.setHeader("Vary", "Accept-Encoding");
+        if (req.headers["if-none-match"]?.split(/,\s*/).includes(etag)) {
+          res.writeHead(304); return res.end();
+        }
+        res.setHeader("Content-Type", types[ext]);
+        if (compress) res.setHeader("Content-Encoding", "gzip");
+        else res.setHeader("Content-Length", stat.size);
+        res.writeHead(200);
         if (req.method === "HEAD") return res.end();
-        fs.createReadStream(real).on("error", () => res.destroy()).pipe(res);
+        const stream = fs.createReadStream(real).on("error", () => res.destroy());
+        res.on("close", () => stream.destroy());
+        if (compress) stream.pipe(createGzip({ level: 4 }).on("error", () => res.destroy())).pipe(res);
+        else stream.pipe(res);
       });
     });
   });
@@ -200,4 +221,4 @@ function start({ port = Number(process.env.PORT || 8765), file = process.env.SWI
   return { server, db };
 }
 if (require.main === module) start();
-module.exports = { start };
+module.exports = { start, readBody };

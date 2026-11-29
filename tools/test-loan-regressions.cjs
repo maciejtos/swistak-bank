@@ -1,0 +1,85 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const { open } = require('../server/database.cjs');
+
+const key = 'swistak_bank_v1', contents = new Map();
+let session = 'jan.nowak';
+const storage = { getItem: (name) => contents.get(name) || null, setItem: (name, value) => contents.set(name, value) };
+const ctx = { localStorage: storage, sessionStorage: { getItem: () => session }, crypto, document: { getElementById: () => null }, window: {}, Error, Date, console };
+ctx.window = ctx;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../server/bank-core.js'), 'utf8'), ctx);
+const q = ctx.Bank.quote(1000, 12);
+assert.equal(q.payment, 86.99);
+assert.equal(q.total, 1043.86);
+assert.throws(() => ctx.Bank.loan(0.01, 120, 'Too small'), /za mała/);
+ctx.Bank.loan(1000, 12, 'Test');
+let state = JSON.parse(contents.get(key));
+const loan = state.loans[0];
+loan.status = 'Zaakceptowany';
+loan.date = '2027-01-31T10:00:00.000Z';
+state.orders.push({ id: crypto.randomUUID(), client: 'jan.nowak', symbol: 'ALP', quantity: 2, side: 'buy', price: 123.45, status: 'W realizacji', date: loan.date, createdBy: 'makler', assignedTo: 'makler' });
+contents.set(key, JSON.stringify(state));
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'swistak-loan-regression-'));
+const db = open(path.join(directory, 'loan.sqlite'));
+try {
+  db.transaction(() => db.save(state));
+  const brokerOrder = db.sql.prepare('SELECT symbol,ilosc,limit_ceny,id_pracownika_tworzacego FROM Zlecenia_Maklerskie WHERE id=?').get(state.orders[0].id);
+  assert.equal(brokerOrder.symbol, 'ALP');
+  assert.equal(brokerOrder.ilosc, 2);
+  assert.equal(brokerOrder.limit_ceny, 12345);
+  assert.equal(brokerOrder.id_pracownika_tworzacego, 'makler');
+  const oldFile = path.join(directory, 'previous-schema.sqlite');
+  const old = new DatabaseSync(oldFile);
+  old.exec('CREATE TABLE Zlecenia_Maklerskie(id TEXT PRIMARY KEY,id_klienta TEXT,payload TEXT NOT NULL)');
+  old.close();
+  const migrated = open(oldFile);
+  try {
+    migrated.transaction(() => migrated.save(state));
+    assert.equal(migrated.sql.prepare('SELECT limit_ceny FROM Zlecenia_Maklerskie WHERE id=?').get(state.orders[0].id).limit_ceny, 12345);
+  } finally { migrated.sql.close(); }
+  const rows = db.sql.prepare('SELECT numer_raty, data_wymagalnosci, kwota_raty FROM Harmonogram_Splat WHERE id_pozyczki=? ORDER BY numer_raty').all(loan.id);
+  assert.equal(rows.length, 12);
+  assert.equal(rows[0].data_wymagalnosci, '2027-02-28T10:00:00.000Z');
+  assert.equal(rows[1].data_wymagalnosci, '2027-03-31T10:00:00.000Z');
+  assert.equal(rows.reduce((sum, row) => sum + row.kwota_raty, 0), Math.round(q.total * 100));
+  assert(rows.every((row) => row.kwota_raty >= 0));
+  const approvedLater = { ...loan, id: crypto.randomUUID(), approvedAt: '2027-03-15T10:00:00.000Z' };
+  state.loans.push(approvedLater);
+  db.transaction(() => db.save(state));
+  assert.equal(db.sql.prepare('SELECT data_wymagalnosci FROM Harmonogram_Splat WHERE id_pozyczki=? AND numer_raty=1').get(approvedLater.id).data_wymagalnosci, '2027-04-15T10:00:00.000Z');
+  state.loans.pop();
+  contents.set(key, JSON.stringify(state));
+  for (let i = 0; i < 12; i++) ctx.Bank.repayLoan(loan.id);
+  state = JSON.parse(contents.get(key));
+  assert.equal(state.loans[0].status, 'Spłacony');
+  assert.equal(Math.round(state.loans[0].paid * 100), Math.round(q.total * 100));
+  assert.equal(state.operations.filter((o) => o.title === 'Spłata raty pożyczki').reduce((sum, o) => sum + Math.round(o.value * 100), 0), Math.round(q.total * 100));
+  const legacy = { ...state.loans[0], id: crypto.randomUUID(), status: 'Zaakceptowany', payment: 86.98, paid: 86.98, installmentsPaid: 1 };
+  state.loans.push(legacy);
+  contents.set(key, JSON.stringify(state));
+  for (let i = 0; i < 11; i++) ctx.Bank.repayLoan(legacy.id);
+  state = JSON.parse(contents.get(key));
+  assert.equal(state.loans.find((item) => item.id === legacy.id).status, 'Spłacony');
+  assert.equal(Math.round(state.loans.find((item) => item.id === legacy.id).paid * 100), Math.round(q.total * 100));
+  session = 'jan.nowak';
+  ctx.Bank.loan(100, 3, 'Delayed approval');
+  state = JSON.parse(contents.get(key));
+  const waiting = state.loans.at(-1);
+  waiting.date = '2026-01-31T10:00:00.000Z';
+  contents.set(key, JSON.stringify(state));
+  session = 'doradca';
+  ctx.Bank.decide(waiting.id, 'Zaakceptowany');
+  state = JSON.parse(contents.get(key));
+  const approved = state.loans.find((item) => item.id === waiting.id);
+  assert(approved.approvedAt && new Date(approved.approvedAt) > new Date(waiting.date));
+  assert.equal(state.operations.at(-1).date, approved.approvedAt);
+  console.log('PASS: month-end due dates, balanced nonnegative installments, and matching repayments.');
+} finally {
+  db.sql.close();
+}

@@ -135,7 +135,8 @@
   }
   function appearance() {
     const body = document.createElement("div");
-    body.innerHTML = '<p>Wybierz wygląd strony. Ustawienie zapamiętamy w tej przeglądarce.</p><div class="ui-choices" role="group" aria-label="Motyw strony">' + [["light", "Jasny"], ["dark", "Ciemny"]].map(([value, label]) => '<button type="button" class="ui-choice" data-mode="' + value + '">' + label + "</button>").join("") + "</div>";
+    body.className = "theme-picker";
+    body.innerHTML = '<p>Wybierz motyw. Zmiana od razu obejmie wszystkie podstrony i zostanie zapamiętana w tej przeglądarce.</p><div class="ui-choices theme-choices" role="group" aria-label="Motyw strony">' + [["light", "Jasny"], ["dark", "Ciemny"]].map(([value, label]) => '<button type="button" class="ui-choice theme-choice" data-mode="' + value + '"><span class="theme-preview theme-preview-' + value + '" aria-hidden="true"><span></span><i></i><i></i></span><span class="theme-choice-label">' + label + '<span class="theme-selected" aria-hidden="true">✓</span></span></button>').join("") + '</div><p class="theme-status" role="status" aria-live="polite"></p>';
     const dialog = modal("Motyw strony", body);
     const mark = () => $$("[data-mode]", body).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === document.documentElement.dataset.theme)));
     body.addEventListener("click", (e) => {
@@ -144,9 +145,14 @@
         applyPreferences({ mode: button.dataset.mode, accent: "forest" });
         document.dispatchEvent(new CustomEvent("swistak:interaction", { detail: { kind: "shade" } }));
         mark();
+        $(".theme-status", body).textContent = "Zapisano motyw " + (button.dataset.mode === "dark" ? "ciemny." : "jasny.");
       }
     });
+    const syncTheme=()=>mark();
+    window.addEventListener('swistak:theme-change',syncTheme);
+    dialog.addEventListener('close',()=>window.removeEventListener('swistak:theme-change',syncTheme),{once:true});
     mark();
+    $('[aria-pressed="true"]', body)?.focus();
     return dialog;
   }
   const controls = document.createElement("div");
@@ -209,21 +215,36 @@
       }
     }
   });
-  document.addEventListener("invalid", (e) => {
-    const wrapper = e.target.closest(".floating-field");
-    if (wrapper) {
-      wrapper.classList.add("is-invalid");
-      e.target.setAttribute("aria-invalid", "true");
-      setTimeout(() => wrapper.classList.remove("is-invalid"), 650);
+  let fieldSequence = 0;
+  function fieldError(input, show) {
+    if (!input.matches?.('input,select,textarea') || input.closest('.wafer-game,.captcha-lab-view')) return;
+    const wrapper = input.closest('.floating-field') || input.closest('label') || input;
+    if (!input.id) input.id = 'bank-field-' + (++fieldSequence);
+    const id = input.id + '-error';
+    let error = document.getElementById(id);
+    if (!show || input.validity.valid) {
+      input.removeAttribute('aria-invalid');
+      error?.remove();
+      const descriptions = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(value => value && value !== id);
+      if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
+      else input.removeAttribute('aria-describedby');
+      return;
     }
-  }, { capture: true });
+    input.setAttribute('aria-invalid', 'true');
+    if (!error) { error = document.createElement('small'); error.id = id; error.className = 'bank-field-error'; wrapper.after(error); }
+    const validity = input.validity;
+    const message = validity.valueMissing ? 'Uzupełnij to pole.' : validity.typeMismatch ? 'Wpisz poprawny adres e-mail.' : validity.rangeUnderflow ? 'Minimalna wartość: ' + input.min + '.' : validity.rangeOverflow ? 'Maksymalna wartość: ' + input.max + '.' : validity.tooShort ? 'Wpisz co najmniej ' + input.minLength + ' znaków.' : validity.stepMismatch ? 'Sprawdź liczbę miejsc po przecinku.' : input.validationMessage;
+    if (error.textContent !== message) error.textContent = message;
+    const descriptions = new Set((input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean)); descriptions.add(id); input.setAttribute('aria-describedby', [...descriptions].join(' '));
+  }
+  document.addEventListener('invalid', event => fieldError(event.target, true), true);
+  document.addEventListener('input', event => { if (event.target.hasAttribute?.('aria-invalid')) fieldError(event.target, true); });
+  document.addEventListener('reset', event => setTimeout(() => event.target.querySelectorAll('[aria-invalid]').forEach(input => fieldError(input, false)), 0));
   function markField(input) {
-    const wrapper = input.closest(".floating-field");
+    const wrapper = input.closest('.floating-field');
     if (!wrapper) return;
-    wrapper.classList.toggle("has-value", !!input.value);
-    const valid = !!input.value && input.validity.valid;
-    wrapper.classList.toggle("is-valid", valid);
-    if (input.value && input.validity.valid) input.removeAttribute("aria-invalid");
+    wrapper.classList.toggle('has-value', !!input.value);
+    wrapper.classList.toggle('is-valid', !!input.value && input.validity.valid);
   }
   function fields(root) {
     for (const input of $$("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]),textarea", root)) {
@@ -262,17 +283,15 @@
         eye.setAttribute("aria-label", "Pokaż hasło");
         eye.setAttribute("aria-pressed", "false");
         eye.onclick = () => {
-          const show = input.type === "password", checkbox = $("#show-password");
-          if (checkbox) {
-            checkbox.checked = show;
-            checkbox.dispatchEvent(new Event("change", { bubbles: true }));
-          } else input.type = show ? "text" : "password";
-          $$(".ui-password-eye").forEach((b) => {
-            b.setAttribute("aria-pressed", String(show));
-            b.setAttribute("aria-label", show ? "Ukryj hasło" : "Pokaż hasło");
-            b.classList.toggle("is-revealed", show);
-          });
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          eye.setAttribute('aria-pressed', String(show));
+          eye.setAttribute('aria-label', show ? 'Ukryj hasło' : 'Pokaż hasło');
+          eye.classList.toggle('is-revealed', show);
         };
+        input.form?.addEventListener('reset',()=>setTimeout(()=>{
+          input.type='password';eye.setAttribute('aria-pressed','false');eye.setAttribute('aria-label','Pokaż hasło');eye.classList.remove('is-revealed');
+        },0));
         wrapper.append(eye);
         const old = $("#show-password")?.closest("label");
         if (old) old.hidden = true;
@@ -290,7 +309,10 @@
         const icon = document.createElement("span");
         icon.className = "ui-nav-icon";
         icon.setAttribute("aria-hidden", "true");
-        icon.textContent = link.href.includes("historia") ? "≡" : link.href.includes("przelew") ? "↗" : link.href.includes("oferty") ? "◇" : "⌂";
+        const href = link.getAttribute('href') || '';
+        const paths = {account:'M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7',transfer:'M3 7h16m-5-4 5 4-5 4M21 17H5m5-4-5 4 5 4',history:'M4 5h16v16H4ZM8 3v4m8-4v4M8 12h8m-8 4h5',offers:'M3 5h18v14H3ZM3 10h18m-15 5h4',contact:'M3 5h18v14H3ZM3 6l9 7 9-7',exit:'M10 4H4v16h6m4-4 4-4-4-4m-5 4h12'};
+        const kind = link.id === 'logout' ? 'exit' : href.includes('historia') ? 'history' : href.includes('przelew') ? 'transfer' : href.includes('oferty') || href.includes('oszczedzanie') ? 'offers' : href.includes('kontakt') ? 'contact' : 'account';
+        icon.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[kind]+'"/></svg>';
         link.prepend(icon);
         if (nav.matches("body>nav")) {
           const foil = document.createElement("span");
@@ -376,7 +398,8 @@
       sheen.setAttribute("aria-hidden", "true");
       card.append(sheen);
     }
-    for (const button of $$("button[type=submit],form>button:not([type]),a.primary", root)) button.classList.add("bite-effect");
+    // Operational controls keep a stable rectangular hit area.
+    for (const button of $$(".bite-effect", root)) button.classList.remove("bite-effect");
     for (const panel of $$(".card-application,.ui-plan .ui-panel", root)) panel.classList.add("ui-waffle-panel");
     for (const el of $$(".saldo,.transfer-account strong,.history-summary dd", root)) {
       const id = (el.id || el.className || el.tagName) + ":" + $$(".saldo,.transfer-account strong,.history-summary dd", root).indexOf(el), value = el.textContent;
@@ -487,7 +510,7 @@
     const data = getData(), u = data?.current;
     if (!u) return;
     const incoming = operation.to === u.login, fields2 = [["Data", date(operation.date)], ["Operacja", operation.title], ["Odbiorca / nadawca", operation.name], ["Rachunek", groupAccount(operation.account)], ["Kwota", money(operation.value)], ["Identyfikator", operation.id]];
-    const body = '<article class="ui-receipt"><p class="eyebrow">ŚWISTAK BANK / ' + (incoming ? "WPŁYW" : "PRZELEW") + "</p><dl>" + fields2.map(([label, value]) => "<div><dt>" + esc(label) + "</dt><dd>" + esc(value) + "</dd></div>").join("") + '</dl><p class="ui-receipt-note">Potwierdzenie operacji demonstracyjnej. Nie jest dokumentem rzeczywistego banku.</p><div class="ui-dialog-actions"><button type="button" data-print>Drukuj potwierdzenie</button></div></article>';
+    const body = '<article class="ui-receipt"><p class="eyebrow">ŚWISTAK BANK / ' + (incoming ? "WPŁYW" : "PRZELEW") + "</p><dl>" + fields2.map(([label, value]) => "<div><dt>" + esc(label) + "</dt><dd>" + esc(value) + "</dd></div>").join("") + '</dl><p class="ui-receipt-note">Potwierdzenie operacji zapisanej w Świstak Banku.</p><div class="ui-dialog-actions"><button type="button" data-print>Drukuj potwierdzenie</button></div></article>';
     const dialog = modal("Potwierdzenie operacji", body);
     $("[data-print]", dialog).onclick = () => {
       let receipt = $("#ui-print-receipt");
@@ -649,20 +672,12 @@
     const catalog = $(".offer-catalog", root);
     if (!catalog || catalog.dataset.uiOffers) return;
     catalog.dataset.uiOffers = "1";
-    catalog.classList.add("ui-offer-strip");
-    scrollFade(catalog);
-    const controls2 = document.createElement("div");
-    controls2.className = "ui-offer-scroll-controls";
-    controls2.innerHTML = '<span>Przewiń i porównaj produkty</span><div><button type="button" class="secondary" aria-label="Poprzednie oferty">←</button><button type="button" class="secondary" aria-label="Następne oferty">→</button></div>';
-    const buttons = $$("button", controls2);
-    buttons[0].onclick = () => catalog.scrollBy({ left: -catalog.clientWidth * 0.8, behavior: reduced.matches ? "instant" : "smooth" });
-    buttons[1].onclick = () => catalog.scrollBy({ left: catalog.clientWidth * 0.8, behavior: reduced.matches ? "instant" : "smooth" });
-    catalog.before(controls2);
+    catalog.classList.add('bank-offer-grid');
     const products = $$(".offer-item", catalog).slice(0, 3);
     const comparison = document.createElement("section");
     comparison.className = "ui-comparison";
-    comparison.innerHTML = '<h3>Porównaj przed wyborem</h3><p class="field-hint">Przykładowe produkty z aktualnego katalogu banku.</p><div class="ui-comparison-grid">' + products.map((product) => {
-      const title = $("h3", product)?.textContent, description = $(".offer-copy p", product)?.textContent, rate = $(".offer-rate strong", product)?.textContent || description?.match(/\d+(?:[,.]\d+)?%/)?.[0] || "Według warunków", link = $("a.offer-go", product);
+    comparison.innerHTML = '<h3>Najważniejsze informacje</h3><p class="field-hint">Oszczędzanie i finansowanie mają różne warunki. Szczegóły sprawdzisz przy produkcie.</p><div class="ui-comparison-grid">' + products.map((product) => {
+      const title = $("h3", product)?.textContent, description = $(".offer-copy p", product)?.textContent, rate = $(".offer-rate strong", product)?.textContent || "Kalkulacja raty", link = $("a.offer-go", product);
       return '<article class="ui-comparison-card ui-panel"><h4>' + esc(title) + "</h4><strong>" + esc(rate) + "</strong><p>" + esc(description) + '</p><a href="' + esc(link?.getAttribute("href") || "oferty.html") + '">Warunki produktu →</a></article>';
     }).join("") + "</div>";
     catalog.after(comparison);
@@ -748,10 +763,10 @@
       ["Gdzie znajdę wykonany przelew i jego potwierdzenie?", "Otwórz „Historię konta”. Możesz wyszukać operację po nazwie, tytule lub rachunku oraz ustawić zakres dat i rodzaj operacji. Menu ⋯ przy operacji pozwala otworzyć potwierdzenie do wydruku. Opcja „Eksportuj wyniki (CSV)” zapisuje operacje pasujące do wybranych filtrów."],
       ["Co zrobić, jeśli nie znajduję karty?", "W „Moim koncie”, w sekcji „Twoje karty”, włącz czasową blokadę posiadanej karty. Gdy ją znajdziesz, możesz wyłączyć blokadę tym samym przełącznikiem. Blokada karty nie blokuje rachunku ani przelewów. Ustawienia karty pozwalają też zmienić jej limit dzienny."],
       ["Czy ustawienie celu oszczędnościowego zmienia saldo?", "Nie. Plan służy do śledzenia celu, zadeklarowanej odłożonej kwoty i miesięcznego budżetu. Zapisuje się w tej przeglądarce, osobno dla danego konta. Nie przenosi pieniędzy. Kalendarz wpłat i wydatki miesiąca pokazują operacje z rachunku."],
-      ["Jak porównać lokaty i policzyć odsetki?", "W „Ofertach” wybierz oszczędzanie lub otwórz „Lokaty”. Sprawdź oprocentowanie, okres i minimalną kwotę produktu. W kalkulatorze wybierz produkt i wpisz kwotę. Wynik jest symulacją odsetek, a nie potwierdzeniem otwarcia lokaty."],
+      ["Jak porównać lokaty i policzyć odsetki?", "W „Ofertach” wybierz oszczędzanie lub otwórz „Lokaty”. Sprawdź oprocentowanie, okres i minimalną kwotę produktu. W kalkulatorze wybierz produkt i wpisz kwotę. Kalkulator pokazuje odsetki brutto. Obliczenie nie otwiera lokaty."],
       ["Czy złożenie wniosku o pożyczkę oznacza jej przyznanie?", "Nie. Najpierw wpisz kwotę i okres spłaty, aby sprawdzić ratę, koszt oraz łączną kwotę do spłaty. Po wysłaniu wniosku zobaczysz jego status w sekcji „Pożyczki”. Wniosek musi zostać rozpatrzony. Samo obliczenie raty nie uruchamia pożyczki."],
       ["Co zrobić po błędzie połączenia podczas operacji?", "Zachowaj wpisane dane i sprawdź połączenie. Jeżeli zobaczysz komunikat, że operacja została zapisana, odśwież dane i sprawdź historię zamiast wysyłać ją drugi raz. Jeśli wynik jest niejasny, również najpierw sprawdź historię oraz saldo."],
-      ["Jak działa konto demo?", "„Wypróbuj demo” prowadzi do logowania z przykładowym kontem. Ukończ weryfikację wafelka i zaloguj się. Świstak Bank jest projektem demonstracyjnym: operacje zapisują się w jego bazie i nie przesyłają prawdziwych pieniędzy. Nie wpisuj tu rzeczywistych danych bankowych ani hasła używanego w innym serwisie."]
+      ["Gdzie znajdę zlecenia maklerskie?", "W Ofertach wybierz Inwestowanie. W jednym panelu znajdziesz notowania, portfel oraz zlecenia. Przy składaniu dyspozycji wybierz obsługę w panelu lub przez maklera. Statusy obu rodzajów są w zakładce Zlecenia."]
     ];
     const section = document.createElement("section");
     section.className = "ui-faq";
@@ -858,7 +873,7 @@
     user = window.Auth?.biezacy();
     key = user?.login || "guest";
     loadNotices();
-    applyPreferences(read("preferences", preferences), false);
+    applyPreferences(window.SwistakAppearance || preferences, false);
     queue();
   }).catch(queue);
   window.BankUI.receipt = printReceipt;

@@ -8,7 +8,7 @@
       empty.setCustomValidity("Wpisz treść, nie same spacje."), empty.reportValidity();
       return;
     }
-    status.className = "success", status.textContent = "Wiadomość jest poprawnie wypełniona. To formularz demo, więc nie została wysłana.";
+    status.className = "success", status.textContent = "Wiadomość jest poprawnie wypełniona. Formularz sprawdza treść, ale nie wysyła wiadomości.";
   }), form.addEventListener("input", (event) => {
     event.target.setCustomValidity?.(""), status.textContent = "", status.className = "";
   });

@@ -30,7 +30,7 @@
     const states = { Nowy: ["pending", "Czeka na sprawdzenie"], "W trakcie obsługi": ["pending", "W trakcie oceny"], Zaakceptowany: ["active", "Aktywna"], Spłacony: ["closed", "Spłacona"], Wycofany: ["closed", "Wycofany"], Odrzucony: ["rejected", "Odrzucony"] }, [kind, text] = states[status] || ["closed", status];
     return `<span class="status-badge status-${kind}">${esc(text)}</span>`;
   }, nav = [["panel.html", "Moje konto"], ...user.rola === "klient" ? [["przelew.html", "Zrób przelew"], ["historia.html", "Historia konta"], ["oferty.html", "Oferty"]] : [[user.rola === "makler" ? "makler.html" : "pracownicy.html", user.rola === "makler" ? "Panel maklera" : "Panel pracownika"]]];
-  document.title = (recipientsView ? "Moi odbiorcy" : (page === "kantor.html" ? "Kantor" : page === "gielda.html" ? "Giełda" : page === "pozyczki.html" ? "Pożyczki" : page === "lokaty.html" ? "Lokaty" : page === "kalkulator-lokaty.html" ? "Kalkulator lokat" : nav.find(([href]) => href === page)?.[1]) || "Bank") + " - Świstak Bank", main.id = "main-content", main.tabIndex = -1;
+  document.title = (recipientsView ? "Moi odbiorcy" : (page === "kantor.html" ? "Kantor" : page === "gielda.html" ? "Inwestowanie" : page === "makler.html" && user.rola === "klient" ? "Biuro maklerskie" : page === "pozyczki.html" ? "Pożyczki" : page === "lokaty.html" ? "Lokaty" : page === "kalkulator-lokaty.html" ? "Kalkulator lokat" : nav.find(([href]) => href === page)?.[1]) || "Bank") + " - Świstak Bank", main.id = "main-content", main.tabIndex = -1;
   window.addEventListener("bank:session-expired", () => {
     if (document.getElementById("session-notice")) return;
     const notice = document.createElement("p"), link = document.createElement("a");
@@ -48,7 +48,7 @@
   const skip = document.createElement("a");
   skip.className = "skip-link", skip.href = "#main-content", skip.textContent = "Przejdź do treści", document.body.prepend(skip);
   const navigation = document.querySelector("nav");
-  navigation.innerHTML = '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="nav-links">☰ <span>Menu</span></button><span class="mobile-location">' + esc((page === "kantor.html" ? "Kantor" : page === "gielda.html" ? "Giełda" : page === "pozyczki.html" ? "Pożyczki" : page === "lokaty.html" ? "Lokaty" : page === "kalkulator-lokaty.html" ? "Kalkulator lokat" : nav.find(([href]) => href === page)?.[1]) || "Bank") + '</span><div class="nav-links" id="nav-links">' + nav.map(([href, label]) => `<a href="${href}" ${(["pozyczki.html", "lokaty.html", "kalkulator-lokaty.html", "gielda.html", "kantor.html"].includes(page) ? "oferty.html" : page) === href ? 'aria-current="page"' : ""}>${label}</a>`).join("") + '</div><a href="logowanie.html" id="logout">Wyloguj</a>';
+  navigation.innerHTML = '<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="nav-links">☰ <span>Menu</span></button><span class="mobile-location">' + esc((page === "kantor.html" ? "Kantor" : page === "gielda.html" ? "Inwestowanie" : page === "makler.html" && user.rola === "klient" ? "Biuro maklerskie" : page === "pozyczki.html" ? "Pożyczki" : page === "lokaty.html" ? "Lokaty" : page === "kalkulator-lokaty.html" ? "Kalkulator lokat" : nav.find(([href]) => href === page)?.[1]) || "Bank") + '</span><div class="nav-links" id="nav-links">' + nav.map(([href, label]) => `<a href="${href}" ${((["pozyczki.html", "lokaty.html", "kalkulator-lokaty.html", "gielda.html", "kantor.html"].includes(page) || page === "makler.html" && user.rola === "klient") ? "oferty.html" : page) === href ? 'aria-current="page"' : ""}>${label}</a>`).join("") + '</div><a href="logowanie.html" id="logout">Wyloguj</a>';
   const menuButton = navigation.querySelector(".menu-toggle"), menuLinks = navigation.querySelector(".nav-links"), compactMenu = matchMedia("(max-width:1000px)");
   function setMenu(open) {
     menuButton.setAttribute("aria-expanded", String(open)), menuButton.setAttribute("aria-label", open ? "Zamknij menu" : "Otwórz menu"), menuLinks.hidden = compactMenu.matches && !open;
@@ -131,7 +131,7 @@
   });
   function renderCards(u) {
     if (u.rola !== "klient") return "";
-    const debit = u.card.issued ? `<button type="button" class="bank-card-flip ${u.card.frozen ? "bank-card-frozen" : ""}" data-card-flip aria-label="Obróć kartę i pokaż kod CVV" aria-pressed="false"><span class="bank-card-rotor"><span class="bank-card bank-card-front" aria-hidden="false"><span class="bank-card-heading"><strong>Świstak Bank</strong><span>Debetowa · DEMO</span></span><svg class="card-chip" width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><rect x="1" y="1" width="32" height="26" rx="5" fill="#d5bf89" stroke="#a78d53"/><path d="M12 1v26M22 1v26M1 10h11m10 0h11M1 18h11m10 0h11M12 7h10v14H12z" fill="none" stroke="#9c824e"/></svg><span class="card-number">•••• •••• •••• ${esc(u.rachunek.slice(-4))}</span><span class="bank-card-footer"><span>${esc([u.imie, u.nazwisko].filter(Boolean).join(" "))}</span><span>${u.card.frozen ? "Zablokowana" : "Aktywna"}</span></span></span><span class="bank-card bank-card-back" aria-hidden="true"><span class="card-magnetic-strip"></span><span class="card-signature"><span>CVV · DEMO</span><strong data-card-cvv></strong></span><span class="card-back-note">Karta demonstracyjna<br>Świstak Bank</span></span></span></button><p class="card-flip-hint">Kliknij kartę, aby zobaczyć kod CVV.</p><button type="button" class="secondary card-toggle" data-action="toggleCard">${u.card.frozen ? "Odblokuj kartę" : "Zablokuj czasowo"}</button><details class="card-settings"><summary>Limit dzienny: ${cash(u.card.dailyLimit)}</summary>${form("card-limit", field("dailyLimit", "Nowy limit dzienny (zł)", "number", `min="0" max="10000" step="0.01" value="${u.card.dailyLimit}" inputmode="decimal"`, "Od 0 do 10 000 zł. Limit karty nie ogranicza przelewów."), "Zapisz limit")}</details><p class="card-disclaimer">Karta demonstracyjna - nie służy do rzeczywistych płatności.</p>` : `<article class="card-application"><p class="eyebrow">Karta debetowa</p><h4>Karta do Twojego konta</h4><p>Najpierw złóż wniosek. Karta pojawi się w tym miejscu po jego zapisaniu.</p><details><summary>Zamów kartę debetową</summary>${form("debit-card", `<p>Właściciel: <strong>${esc([u.imie, u.nazwisko].join(" "))}</strong></p><p>Rachunek: <code>${esc(u.rachunek)}</code></p>`, "Złóż wniosek o kartę debetową")}</details></article>`;
+    const debit = u.card.issued ? `<button type="button" class="bank-card-flip ${u.card.frozen ? "bank-card-frozen" : ""}" data-card-flip aria-label="Obróć kartę i pokaż kod CVV" aria-pressed="false"><span class="bank-card-rotor"><span class="bank-card bank-card-front" aria-hidden="false"><span class="bank-card-heading"><strong>Świstak Bank</strong><span>Karta debetowa</span></span><svg class="card-chip" width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><rect x="1" y="1" width="32" height="26" rx="5" fill="#d5bf89" stroke="#a78d53"/><path d="M12 1v26M22 1v26M1 10h11m10 0h11M1 18h11m10 0h11M12 7h10v14H12z" fill="none" stroke="#9c824e"/></svg><span class="card-number">•••• •••• •••• ${esc(u.rachunek.slice(-4))}</span><span class="bank-card-footer"><span>${esc([u.imie, u.nazwisko].filter(Boolean).join(" "))}</span><span>${u.card.frozen ? "Zablokowana" : "Aktywna"}</span></span></span><span class="bank-card bank-card-back" aria-hidden="true"><span class="card-magnetic-strip"></span><span class="card-signature"><span>CVV</span><strong data-card-cvv></strong></span><span class="card-back-note">Karta debetowa<br>Świstak Bank</span></span></span></button><p class="card-flip-hint">Kliknij kartę, aby zobaczyć kod CVV.</p><button type="button" class="secondary card-toggle" data-action="toggleCard">${u.card.frozen ? "Odblokuj kartę" : "Zablokuj czasowo"}</button><details class="card-settings"><summary>Limit dzienny: ${cash(u.card.dailyLimit)}</summary>${form("card-limit", field("dailyLimit", "Nowy limit dzienny (zł)", "number", `min="0" max="10000" step="0.01" value="${u.card.dailyLimit}" inputmode="decimal"`, "Od 0 do 10 000 zł. Limit karty nie ogranicza przelewów."), "Zapisz limit")}</details><p class="card-disclaimer">Limitem karty i jej blokadą zarządzasz powyżej.</p>` : `<article class="card-application"><p class="eyebrow">Karta debetowa</p><h4>Karta do Twojego konta</h4><p>Najpierw złóż wniosek. Karta pojawi się w tym miejscu po jego zapisaniu.</p><details><summary>Zamów kartę debetową</summary>${form("debit-card", `<p>Właściciel: <strong>${esc([u.imie, u.nazwisko].join(" "))}</strong></p><p>Rachunek: <code>${esc(u.rachunek)}</code></p>`, "Złóż wniosek o kartę debetową")}</details></article>`;
     const credit = renderCreditApplication(u);
     return `<aside class="cards-panel" aria-labelledby="cards-title"><h3 id="cards-title">Twoje karty</h3>${debit}${credit}</aside>`;
   }
@@ -139,6 +139,7 @@
     const clients = db.users.filter((c) => c.rola === "klient" && !c.blocked);
     const open = db.orders.filter((o) => ["Przyjęte", "W realizacji"].includes(o.status)).length;
     main.innerHTML = `<div class="page-heading"><div><p class="eyebrow">Biuro maklerskie</p><h2>Zlecenia klientów</h2><p class="page-lead">Rejestruj i obsługuj zlecenia. Ten rejestr nie wysyła dyspozycji na giełdę i nie zmienia salda klientów.</p></div></div><dl class="account-stats"><div><dt>Otwarte zlecenia</dt><dd>${open}</dd></div><div><dt>Zamknięte</dt><dd>${db.orders.filter((o) => o.status === "Zamknięte").length}</dd></div><div><dt>Aktywni klienci</dt><dd>${clients.length}</dd></div></dl><div class="broker-layout"><section class="broker-form"><h3>Nowe zlecenie</h3>${clients.length ? form("order", `<label>Klient<select name="client">${clients.map((c) => `<option value="${esc(c.login)}">${esc(c.imie + " " + c.nazwisko)} (${esc(c.login)})</option>`).join("")}</select></label><label>Rodzaj zlecenia<select name="side"><option value="buy">Kupno</option><option value="sell">Sprzedaż</option></select></label>` + field("symbol", "Symbol instrumentu", "text", 'maxlength="12" pattern="[A-Za-z0-9][A-Za-z0-9.\\-]{0,11}" autocomplete="off"', "Wpisz symbol instrumentu, maksymalnie 12 znaków.") + field("quantity", "Liczba jednostek", "number", 'min="1" max="1000000" step="1" inputmode="numeric"') + field("price", "Limit ceny za jednostkę (zł)", "number", 'min="0.01" max="1000000" step="0.01" inputmode="decimal"'), "Zapisz zlecenie") : "<p>Brak aktywnych klientów.</p>"}</section><section class="broker-list" aria-labelledby="broker-list-title"><h3 id="broker-list-title">Rejestr zleceń</h3><div class="broker-filters"><label>Szukaj<input type="search" id="broker-search" maxlength="100" placeholder="Klient lub symbol"></label><label>Status<select id="broker-status"><option value="all">Wszystkie</option><option>Przyjęte</option><option>W realizacji</option><option>Zamknięte</option><option>Anulowane</option></select></label></div><p id="broker-count" role="status"></p><div id="broker-results"></div></section></div>`;
+    main.querySelector('#order [name="price"]')?.removeAttribute("required");
     bind("order", (v) => Bank.order(v.client, v.symbol, v.quantity, { side: v.side, price: v.price }), "Zlecenie zostało zapisane.");
     const search = document.getElementById("broker-search"), status = document.getElementById("broker-status");
     function paintOrders() {
@@ -209,10 +210,16 @@
     filters.addEventListener("reset", () => {
       for (const button2 of main.querySelectorAll("[data-period]")) button2.setAttribute("aria-pressed", String(button2.dataset.period === "all"));
     });
+    const dateError=document.createElement('p'); dateError.id='history-date-error';dateError.className='bank-field-error';dateError.hidden=true;dateError.setAttribute('role','status');filters.after(dateError);
+    for(const name of ['from','to'])filters.elements.namedItem(name).setAttribute('aria-describedby',dateError.id);
     function filter() {
+      dateError.hidden=true;
+      for(const name of ['from','to'])filters.elements.namedItem(name).removeAttribute('aria-invalid');
       const values = Object.fromEntries(new FormData(filters)), query = fold(values.query.trim());
       if (index = 0, values.from && values.to && values.from > values.to) {
-        selected = [], paint(), count.textContent = "Data początkowa nie może być późniejsza niż końcowa.";
+        selected = [], paint(), count.textContent = "Popraw zakres dat, aby zobaczyć wyniki.";
+        dateError.textContent='Data początkowa nie może być późniejsza niż końcowa.';dateError.hidden=false;
+        for(const name of ['from','to'])filters.elements.namedItem(name).setAttribute('aria-invalid','true');
         return;
       }
       const accountQuery = query.replace(/\s/g, "");
@@ -237,7 +244,7 @@
     let featured = sessionStorage.getItem(key);
     products.some((product) => product.id === featured) || (featured = products[Math.floor(Math.random() * products.length)].id, sessionStorage.setItem(key, featured));
     const percent = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 2 });
-    if (document.body.classList.add("offers-view"), main.classList.add("offers-page"), main.innerHTML = `<header class="offers-intro"><div><p class="offers-kicker">Świstak Bank / Oferty</p><h2 class="offers-display">Pieniądze<br>na później.</h2></div><div class="offers-intro-note"><span class="catalog-stamp">Symulacja edukacyjna</span><p>Lokata na trzy miesiące, na pół roku albo konto z dostępem do oszczędności. Porównaj terminy i policz przykładowy zysk.</p><a href="#offers-catalog">Zobacz propozycje <span aria-hidden="true">↓</span></a></div></header>
+    if (document.body.classList.add("offers-view"), main.classList.add("offers-page"), main.innerHTML = `<header class="offers-intro"><div><p class="offers-kicker">Świstak Bank / Oferty</p><h2 class="offers-display">Pieniądze<br>na później.</h2></div><div class="offers-intro-note"><span class="catalog-stamp">Oszczędzanie</span><p>Lokata na trzy miesiące, na pół roku albo konto z dostępem do oszczędności. Porównaj terminy i policz przykładowy zysk.</p><a href="#offers-catalog">Zobacz propozycje <span aria-hidden="true">↓</span></a></div></header>
       <div class="offers-layout"><div class="offers-catalog" id="offers-catalog"><div class="catalog-section-heading"><h3>Oszczędzanie</h3><span>3 propozycje</span></div>
       ${products.map((product, i) => `<article class="catalog-entry ${product.id === featured ? "offer-featured" : ""}" aria-labelledby="product-${product.id}"><span class="catalog-order" aria-hidden="true">0${i + 1}</span><div class="catalog-copy"><div class="catalog-category">${product.category}${product.id === featured ? '<span class="catalog-mark">Dla Ciebie</span>' : ""}</div><h3 id="product-${product.id}">${product.name}</h3><p>${product.description}</p></div><p class="catalog-rate"><strong>${percent.format(product.rate)}<span>%</span></strong><small>w skali roku</small></p><dl class="catalog-facts"><div><dt>Czas</dt><dd>${product.period}</dd></div><div><dt>Minimalna kwota</dt><dd>${cash(product.minimum)}</dd></div></dl><div class="catalog-bottom"><details><summary>Warunki w skrócie</summary><p>${product.condition}</p></details><button type="button" class="catalog-action" data-savings-offer="${product.id}" aria-label="Oblicz odsetki: ${product.name}" aria-pressed="false">Policz zysk <span aria-hidden="true">↗</span></button></div></article>`).join("")}
       <details class="catalog-disclosure"><summary>O tych propozycjach</summary><p>Produkty i oprocentowanie są przykładowe. Wyróżnienie „Dla Ciebie” losujemy na czas sesji.</p></details></div>
@@ -300,8 +307,7 @@
       };
       main.innerHTML = `<div class="offer-introduction"><p class="eyebrow">Oferta</p><h2>${esc(data.title)}</h2><p>${esc(data.intro)}</p></div><div class="offer-catalog-tools"><div class="offer-filters" role="group" aria-label="Rodzaj produktu"><button type="button" data-offer-filter="all" aria-pressed="true">Wszystkie</button><button type="button" data-offer-filter="saving" aria-pressed="false">Oszczędzanie</button><button type="button" data-offer-filter="cards" aria-pressed="false">Karty</button><button type="button" data-offer-filter="other" aria-pressed="false">Pozostałe</button></div><p id="offer-count" role="status">Produktów: ${data.products.length}</p></div><div class="offer-catalog">${data.products.map(product).join("")}</div>${data.special.length ? `<section class="special-offers" aria-labelledby="special-offers-title"><div class="section-heading"><div><h3 id="special-offers-title">Specjalnie dla Ciebie</h3><p>Dostępność i warunki sprawdzisz przy wybranej ofercie.</p></div></div><div class="special-offer-grid">${data.special.map((p, i) => `<article class="special-offer"><img class="special-offer-art" src="${["assets/products/exchange.svg", "assets/products/credit-card.svg", "assets/products/savings.svg"][i % 3]}" alt="" width="480" height="320"><h4>${esc(p.title)}</h4><p>${esc(p.description)}</p><strong class="special-offer-value">${esc(p.value)}</strong><small>${esc(p.note)}</small><button type="button" class="secondary" data-offer-check="${i}" aria-controls="offer-eligibility" aria-expanded="false">Sprawdź dostępność <span aria-hidden="true">↗</span></button></article>`).join("")}</div><div class="offer-feedback-area"><p id="offer-eligibility" class="offer-response" role="alert" hidden></p></div></section>` : ""}<p class="offer-disclaimer">${esc(data.disclaimer)}</p>`;
       main.removeAttribute("aria-busy");
-      const specials = main.querySelector(".special-offers");
-      if (specials) main.insertBefore(specials, main.querySelector(".offer-catalog-tools"));
+      document.dispatchEvent(new Event("bank:page-ready"));
       const groups = { saving: ["deposits", "savings"], cards: ["card", "credit"], other: ["loan", "market", "currency"] };
       for (const button2 of main.querySelectorAll("[data-offer-filter]")) button2.addEventListener("click", () => {
         const filter = button2.dataset.offerFilter;
@@ -326,6 +332,7 @@
       if (request !== offersRequest) return;
       main.removeAttribute("aria-busy");
       main.innerHTML = '<div class="offer-introduction"><h2>Oferta banku</h2></div><p class="error" role="alert">Nie udało się wczytać ofert. Spróbuj ponownie.</p><button type="button" id="retry-offers">Wczytaj ponownie</button>';
+      document.dispatchEvent(new Event("bank:page-ready"));
       document.getElementById("retry-offers").addEventListener("click", () => renderOffers(u));
     }
   }
@@ -433,6 +440,7 @@
         main.innerHTML = transferNavigation("transfer") + '<div class="page-heading"><div><p class="eyebrow">Przelew krajowy w złotych</p><h2>Zrób przelew</h2><p class="page-lead">Wpisz dane lub wybierz zapisanego odbiorcę. Przed wysłaniem sprawdzisz podsumowanie.</p></div></div><div class="transfer-account"><span>Z Twojego konta</span><code>' + esc(u.rachunek) + "</code><span>Dostępne: <strong>" + cash(u.saldo) + '</strong></span></div><ol class="transfer-steps" id="transfer-steps" aria-label="Etapy przelewu"><li aria-current="step"><span>1</span>Dane przelewu</li><li><span>2</span>Sprawdzenie i wysłanie</li></ol>' + form("transfer", `<fieldset class="transfer-fields"><legend>Odbiorca</legend><label>Wybierz zapisanego odbiorcę <span class="optional">(opcjonalnie)</span><select id="saved"><option value="">Wpisz dane nowego odbiorcy</option>${recipients.map((r) => `<option value="${esc(r.id)}">${esc(r.icon || "👤")} ${esc(r.name)}</option>`).join("")}</select></label>` + field("odbiorca", "Nazwa odbiorcy", "text", 'maxlength="100" autocomplete="off"') + field("rachunek", "Numer rachunku odbiorcy", "text", 'maxlength="64" spellcheck="false" autocapitalize="characters"', "Numer powinien zawierać PL i 26 cyfr. Możesz wkleić go ze spacjami.") + '</fieldset><fieldset class="transfer-fields"><legend>Kwota i tytuł</legend>' + field("kwota", "Kwota przelewu (zł)", "number", 'min="0.01" step="0.01" inputmode="decimal"', "Dostępne środki: " + cash(u.saldo)) + field("tytul", "Tytuł przelewu", "text", 'maxlength="160"', "Na przykład: zwrot za zakupy. Limit: 160 znaków.") + "</fieldset>", "Przejdź do podsumowania") + '<div id="transfer-review" class="transfer-review" hidden></div>', document.getElementById("saved").onchange = (e) => {
           const r = recipients.find((r2) => r2.id === e.target.value);
           document.querySelector("[name=odbiorca]").value = r?.name || "", document.querySelector("[name=rachunek]").value = r?.account || "";
+          document.querySelector("[name=rachunek]").dispatchEvent(new Event("input", { bubbles: true }));
         };
         const chosen = recipients.find((r) => r.id === new URLSearchParams(location.search).get("odbiorca"));
         chosen && (document.getElementById("saved").value = chosen.id, document.querySelector("[name=odbiorca]").value = chosen.name, document.querySelector("[name=rachunek]").value = chosen.account);
@@ -494,14 +502,15 @@
         main.innerHTML = '<a class="back-to-offers" href="oferty.html">← Oferty</a><div class="page-heading"><div><h2>Pożyczki</h2><p class="page-lead">Sprawdź status wniosku i pozostałą kwotę spłaty. Przed nowym wnioskiem poznaj ratę i całkowity koszt.</p></div><a class="secondary button-link" href="#loan-application">Oblicz ratę</a></div><h3>Twoje wnioski i pożyczki</h3>' + table(["Kwota", "Okres", "Cel", "Status", "Spłata"], loans.map((l) => {
           const q = Bank.quote(l.value, l.months);
           return [cash(l.value), l.months + " mies.", esc(l.purpose), loanStatus(l.status), (["Odrzucony", "Wycofany"].includes(l.status) ? "-" : "<p>Rata: " + cash(l.payment || q.payment) + "<br>" + (["Zaakceptowany", "Spłacony"].includes(l.status) ? "Pozostało: " : "Łączna spłata po akceptacji: ") + cash(Math.max(0, (l.total || q.total) - (l.paid || 0))) + "</p>") + (["Nowy", "W trakcie obsługi"].includes(l.status) ? button("cancelLoan", l.id, "Wycofaj wniosek") : l.status === "Zaakceptowany" ? button("repayLoan", l.id, "Spłać ratę") : "")];
-        })) + '<div class="form-section" id="loan-application"><h3>Sprawdź koszt pożyczki</h3><p class="required-note">Symulacja edukacyjna: stałe oprocentowanie 8% rocznie, bez prowizji. Złożenie wniosku nie oznacza przyznania pożyczki.</p>' + form("loan", field("value", "Kwota pożyczki (zł)", "number", 'min="0.01" max="100000" step="0.01" inputmode="decimal"', "Maksymalnie 100 000 zł.") + field("months", "Okres spłaty (miesiące)", "number", 'min="1" max="120" inputmode="numeric"', "Wybierz okres od 1 do 120 miesięcy.") + field("purpose", "Cel pożyczki", "text", 'maxlength="160"') + '<output id="loan-quote" aria-live="polite">Podaj kwotę i okres spłaty. Tutaj zobaczysz ratę oraz łączną kwotę do spłaty.</output>', "Złóż wniosek o pożyczkę") + "</div>";
+        })) + '<div class="form-section" id="loan-application"><h3>Sprawdź koszt pożyczki</h3><p class="required-note">Stałe oprocentowanie 8% rocznie, bez prowizji. Złożenie wniosku nie oznacza przyznania pożyczki.</p>' + form("loan", field("value", "Kwota pożyczki (zł)", "number", 'min="0.01" max="100000" step="0.01" inputmode="decimal"', "Maksymalnie 100 000 zł.") + field("months", "Okres spłaty (miesiące)", "number", 'min="1" max="120" inputmode="numeric"', "Wybierz okres od 1 do 120 miesięcy.") + field("purpose", "Cel pożyczki", "text", 'maxlength="160"') + '<output id="loan-quote" aria-live="polite">Podaj kwotę i okres spłaty. Tutaj zobaczysz ratę oraz łączną kwotę do spłaty.</output>', "Złóż wniosek o pożyczkę") + "</div>";
         const loanForm = document.getElementById("loan");
         loanForm.addEventListener("input", () => {
           try {
             const q = Bank.quote(loanForm.elements.namedItem("value").value, loanForm.elements.namedItem("months").value);
+            if (Math.round(q.total * 100) < Number(loanForm.elements.namedItem("months").value)) throw Error("Kwota jest za mała dla wybranego okresu.");
             document.getElementById("loan-quote").textContent = "Rata: " + cash(q.payment) + " · Łączna spłata: " + cash(q.total) + " · Koszt: " + cash(q.total - Number(loanForm.elements.namedItem("value").value));
-          } catch {
-            document.getElementById("loan-quote").textContent = "Podaj kwotę większą od zera i okres od 1 do 120 miesięcy.";
+          } catch (error) {
+            document.getElementById("loan-quote").textContent = error.message;
           }
         }), bind("loan", (v) => Bank.loan(v.value, v.months, v.purpose));
       } else if (page === "oferty.html") renderOffers(u);
@@ -511,7 +520,8 @@
           back.className = "back-to-offers", back.href = "oferty.html", back.textContent = "← Oferty", main.prepend(back);
         }
       } else if (page === "makler.html") {
-        if (u.rola === "makler") renderBroker(db, u);
+        if (u.rola === "klient") { location.replace("gielda.html#tab-orders"); return; }
+        else if (u.rola === "makler") renderBroker(db, u);
         else main.innerHTML = "<h2>Brak dostępu</h2><p>Ta strona jest dostępna dla maklera.</p>";
       } else if (page === "pracownicy.html") {
         main.innerHTML = "<h2>" + esc(Bank.roles[u.rola]) + "</h2>";
@@ -536,6 +546,20 @@
       b.disabled = false, message(error.message, true);
     }
   }), render();
+  window.addEventListener("bank:page-refreshed", () => {
+    const drafts = [...main.querySelectorAll("form[id]")].map((form) => [form.id, [...new FormData(form)]]);
+    render();
+    for (const [id, draft] of drafts) {
+      const restored = document.getElementById(id);
+      if (restored) for (const [name, value] of draft) {
+        const field = restored.elements.namedItem(name);
+        if (field && "value" in field) {
+          field.value = value;
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    }
+  });
   document.dispatchEvent(new Event("bank:page-ready"));
   window.addEventListener("bank:refresh-needed", (event) => {
     message(event.detail.message, false);

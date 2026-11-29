@@ -1,7 +1,7 @@
 {
   "title": "Oferta Świstak Banku",
   "intro": "Poznaj warunki produktów i wybierz rozwiązanie odpowiadające Twoim planom.",
-  "disclaimer": "Produkty, warunki i oprocentowanie są przykładowe. Lokaty i konto oszczędnościowe nie otwierają rzeczywistych produktów.",
+  "disclaimer": "Przed złożeniem dyspozycji sprawdź warunki wybranego produktu.",
   "products": [
     {
       "kind": "deposits",
@@ -54,11 +54,11 @@
     },
     {
       "kind": "market",
-      "label": "Wirtualny rynek",
-      "title": "Giełda Świstaka",
-      "description": "10 000 wirtualnych złotych na start. Wybieraj spółki, obserwuj kursy i buduj portfel. Zlecenia z limitem, prowizje i wydarzenia rynkowe.",
+      "label": "Inwestowanie",
+      "title": "Panel inwestycyjny",
+      "description": "Notowania spółek, Twój portfel i wszystkie zlecenia kupna oraz sprzedaży w jednym miejscu.",
       "href": "gielda.html",
-      "cta": "Wejdź na giełdę",
+      "cta": "Otwórz inwestowanie",
       "image": "assets/products/market.svg"
     },
     {
