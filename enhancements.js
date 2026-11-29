@@ -359,6 +359,19 @@
     scene.insertAdjacentHTML("afterbegin", '<svg class="ui-home-waves" viewBox="0 0 500 400" aria-hidden="true"><path d="M-80 240 C80 60 260 350 580 140"/><path d="M-80 270 C80 90 260 380 580 170"/><path d="M-80 300 C80 120 260 410 580 200"/></svg>');
     const card = $(".brand-scene-card", scene);
     card.insertAdjacentHTML("beforeend", '<span class="ui-home-shine" aria-hidden="true"></span>');
+    const waves=$('.ui-home-waves',scene);
+    for(const [index,path] of $$('path',waves).entries()){
+      const offset=index*30,animation=document.createElementNS('http://www.w3.org/2000/svg','animate');
+      const first=path.getAttribute('d'),second=`M-80 ${210+offset} C100 ${330+offset} 310 ${70+offset} 580 ${210+offset}`;
+      for(const [key,value] of Object.entries({attributeName:'d',values:first+';'+second+';'+first,dur:'10s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.42 0 .58 1;.42 0 .58 1'}))animation.setAttribute(key,value);
+      path.append(animation);
+    }
+    const updateMotion=()=>{
+      const active=scene.classList.contains('is-in-view')&&!document.hidden&&!reduced.matches&&!window.SwistakPerformance?.lite;
+      scene.classList.toggle('home-motion-active',active);
+      if(active)waves.unpauseAnimations?.();else waves.pauseAnimations?.();
+    };
+    waves.pauseAnimations?.();
     let frame = 0;
     const reset = () => {
       cancelAnimationFrame(frame);
@@ -377,19 +390,20 @@
       });
     }, { passive: true });
     scene.addEventListener("pointerleave", reset);
-    reduced.addEventListener("change", reset);
+    reduced.addEventListener("change", ()=>{reset();updateMotion();});
     if ("IntersectionObserver" in window) {
-      const io = new IntersectionObserver((entries) => entries.forEach((entry) => scene.classList.toggle("is-in-view", entry.isIntersecting)), { threshold: 0.15 });
+      const io = new IntersectionObserver((entries) => entries.forEach((entry) => {scene.classList.toggle("is-in-view", entry.isIntersecting);updateMotion();}), { threshold: 0.15 });
       io.observe(scene);
       addEventListener("pagehide", () => {
         io.disconnect();
+        scene.classList.remove("is-in-view");updateMotion();
         reset();
       });
       addEventListener("pageshow", (e) => {
         if (e.persisted) io.observe(scene);
       });
-    } else scene.classList.add("is-in-view");
-    document.addEventListener("visibilitychange", () => scene.classList.toggle("is-page-hidden", document.hidden));
+    } else {scene.classList.add("is-in-view");updateMotion();}
+    document.addEventListener("visibilitychange", () => {scene.classList.toggle("is-page-hidden", document.hidden);updateMotion();});
   }
   function visuals(root) {
     for (const card of $$(".bank-card:not(.bank-card-front):not(.bank-card-back),.credit-card-preview", root)) if (!$(".ui-card-sheen", card)) {

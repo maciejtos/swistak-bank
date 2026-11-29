@@ -13684,3 +13684,33 @@ main :is(td,dd,.field-hint,.bank-field-error,.offer-response) { overflow-wrap:an
 .market-workspace .market-tabs button { white-space:nowrap; word-break:normal; overflow-wrap:normal; }
 body:has(.market-workspace) .skip-link:not(:focus) { position:fixed; top:0; bottom:auto; left:0; transform:translateY(-160%); }
 @media(max-width:400px) { .market-workspace .market-tabs button { padding:12px 8px; font-size:12px; } }
+
+/* Foil hunt: animated silhouettes with an accessible stationary hit area. */
+.login-light-hunt .wafer-puzzle { height:226px; min-height:226px; }
+.login-light-hunt.is-complete .wafer-puzzle { height:226px; min-height:226px; }
+.login-hunt-decoy { position:absolute; width:37px; height:43px; transform:translate(-50%,-50%); pointer-events:none; opacity:0; z-index:1; transition:opacity .18s; }
+.login-hunt-decoy.is-lit { opacity:.72; }
+.login-hunt-decoy svg { display:block; width:100%; height:100%; fill:#8d9c88; stroke:#6c8069; stroke-width:1; }
+.login-hunt-decoy svg circle { fill:#4f674d; stroke:none; }
+.login-hunt-decoy>span { display:none; }
+.login-hunt-target svg,.login-hunt-decoy svg { animation:foil-creature var(--hunt-duration,4s) ease-in-out var(--hunt-delay,0s) infinite paused; transform-origin:50% 80%; }
+.login-hunt-target.is-lit svg,.login-hunt-decoy.is-lit svg { animation-play-state:running; }
+.login-hunt-target.is-found svg { animation:none; }
+.login-hunt-target svg .hunt-teeth { fill:#f4f3df; stroke:#6c8069; stroke-width:.7; }
+.login-hunt-decoy.is-decoy-picked { opacity:.95; filter:drop-shadow(0 0 3px #a6946f); }
+.hunt-reference { display:flex; align-items:center; gap:10px; padding:9px 14px; background:var(--paper); border-bottom:1px solid var(--border); color:var(--text); font-size:11px; line-height:1.6; }
+.hunt-reference svg { width:26px; height:31px; flex:none; fill:#8d9c88; stroke:#6c8069; stroke-width:1; }
+.hunt-reference svg circle { fill:#4f674d; }.hunt-reference .hunt-teeth { fill:#fff9df; }
+@keyframes foil-creature { 0%,100% {transform:translateY(1px) rotate(-5deg)} 40% {transform:translateY(-3px) rotate(4deg)} 70% {transform:translateY(0) rotate(0)} }
+@media(prefers-reduced-motion:reduce) { .login-hunt-target svg,.login-hunt-decoy svg { animation:none!important; } }
+
+.hunt-paused .login-hunt-target svg,.hunt-paused .login-hunt-decoy svg { animation-play-state:paused!important; }
+.landing-main .ui-home-waves path { animation:none!important; transform:none!important; }
+.landing-main .bank-front-hero .brand-scene-card { animation:home-card-breathe 8s ease-in-out infinite paused; }
+.landing-main .home-motion-active .brand-scene-card { animation-play-state:running; }
+.landing-main .bank-brand-scene:not(.home-motion-active) .ui-home-shine::after { animation-play-state:paused; }
+@keyframes home-card-breathe { 0%,100% {translate:0 2px} 50% {translate:0 -5px} }
+@media(prefers-reduced-motion:reduce) { .landing-main .bank-front-hero .brand-scene-card { animation:none!important; translate:none; } }
+html[data-performance=light] .landing-main .bank-front-hero .brand-scene-card { animation:none; }
+
+.login-light-hunt.is-complete .wafer-puzzle svg { animation:none!important; }

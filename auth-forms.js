@@ -3,7 +3,7 @@
   if (!form) return;
   const login = form.id === "form-logowanie", message = document.getElementById(login ? "blad" : "komunikat"), submit = form.querySelector('button[type="submit"]'), refresh = document.getElementById("captcha-refresh"), status = document.getElementById("captcha-status"), serverHelp = form.querySelector(".captcha-server-help");
   let challenge = null, refreshing = false, busy = false, expiryTimer = 0, expiresAt = 0, connectionFailed = false, generation = 0;
-  const Captcha = login ? LightHuntCaptcha : WaferCaptcha;
+  const Captcha = LightHuntCaptcha;
   const game = new Captcha(form.querySelector(".wafer-game"), () => {
     submit.disabled = busy;
     status.textContent = "Weryfikacja ukończona. Możesz wysłać formularz.";
@@ -47,13 +47,14 @@
       connectionFailed = false;
       serverHelp.hidden = true;
       refresh.textContent = "Odśwież";
-      status.textContent = login ? "Przesuń światło po sreberku i zaznacz trzy Świstaki." : "Porównaj wzór i wybierz jedną z sześciu odpowiedzi.";
+      status.textContent = "Przesuń światło i znajdź trzy Świstaki. Podobne kształty nie zabierają znalezionych punktów.";
       expiresAt = Date.now() + Math.max(1e3, (challenge.expiresIn - 1) * 1e3);
       expiryTimer = setTimeout(expire, expiresAt - Date.now());
     } catch (error) {
       if (ticket !== generation) return;
       connectionFailed = ["network", "backend"].includes(error.code);
       serverHelp.hidden = !connectionFailed;
+      game.unavailable?.();
       status.textContent = error.message;
       refresh.textContent = connectionFailed ? "Połącz ponownie" : "Spróbuj ponownie";
     } finally {
@@ -124,7 +125,7 @@
       return;
     }
     if (!challenge || !game.complete) {
-      status.textContent = login ? "Najpierw znajdź trzy Świstaki pod sreberkiem." : "Najpierw wybierz pasujący wzór.";
+      status.textContent = "Najpierw znajdź trzy Świstaki pod sreberkiem.";
       game.board.focus();
       return;
     }

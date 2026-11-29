@@ -56,7 +56,7 @@ Oprócz siedmiu scen są krótkie reakcje ruchowe: potakiwanie, przeczenie, mach
 
 ## Weryfikacja formularzy
 
-CAPTCHA jest puzzlem z ugryzionym fragmentem wafelka. Losuje kształt śladów zębów, smak i położenie. Działa przeciąganiem, suwakiem i strzałkami; Enter zatwierdza. Wyzwanie jest jednorazowe, przypisane do przeglądarki i rodzaju formularza, ważne 3 minuty i sprawdzane na serwerze. To demonstracyjna interakcja, nie odpowiednik komercyjnej ochrony antybotowej.
+CAPTCHA to sreberko z trzema Świstakami i mylącymi kształtami. Światło przesuwa się myszą, dotykiem lub strzałkami; kliknięcie, stuknięcie lub Enter zaznacza znaleziony kształt. Wyzwanie jest jednorazowe, przypisane do przeglądarki i rodzaju formularza, ważne 3 minuty i sprawdzane na serwerze. To demonstracyjna interakcja, nie odpowiednik komercyjnej ochrony antybotowej.
 
 Po utracie połączenia formularz wyświetla instrukcję uruchomienia serwera oraz „Połącz ponownie”, bez kasowania wpisanych danych. Żądania zmieniające dane nie są automatycznie ponawiane po błędzie sieci.
 
@@ -136,7 +136,7 @@ Wersja 10 na podstronie testowej jest działającym prototypem: latarka odsłani
 
 ### Weryfikacja przy logowaniu
 
-Logowanie korzysta z dyskretnego sreberka: delikatne światło odsłania trzy Świstaki. Dopiero znalezienie całej trójki odblokowuje wysłanie formularza. Odświeżenie i wygaśnięcie zerują zadanie, zachowując wpisane dane logowania. Rejestracja nadal korzysta z porównania wzorów. Testy myszy, dotyku, klawiatury, resetu i błędu hasła: `node tools/test-captcha-ui.cjs`.
+Logowanie korzysta z dyskretnego sreberka: delikatne światło odsłania trzy Świstaki. Dopiero znalezienie całej trójki odblokowuje wysłanie formularza. Odświeżenie i wygaśnięcie zerują zadanie, zachowując wpisane dane logowania. Logowanie i rejestracja korzystają z tego samego zadania: trzy Świstaki wśród sześciu podobnych sylwetek (zając, ptak, szyszka). Delikatny ruch nie przesuwa pól trafienia. Pomyłka nie kasuje postępu, a ograniczony ruch wyłącza animacje. Testy myszy, dotyku, klawiatury, resetu i błędu hasła: `node tools/test-captcha-ui.cjs`.
 
 ## Paczka do repozytorium Git
 
