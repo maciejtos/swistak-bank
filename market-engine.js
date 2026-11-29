@@ -74,11 +74,13 @@
       if ((free.shares[o.symbol] || 0) < o.quantity) throw Error("Nie masz tylu wolnych akcji.");
       const p = s.positions[o.symbol], denominator=BigInt(p.quantity);
       const basis=o.quantity===p.quantity?p.basis:Number((BigInt(p.basis)*BigInt(o.quantity)+denominator/2n)/denominator);
-      if(!Number.isSafeInteger(s.cash+value-cost)||!Number.isSafeInteger(s.realized+value-cost-basis))throw Error('Wynik sprzedaży przekracza bezpieczny zakres obliczeń.');
+      const nextCash=BigInt(s.cash)+BigInt(value)-BigInt(cost),nextRealized=BigInt(s.realized)+BigInt(value)-BigInt(cost)-BigInt(basis);
+      const safe=n=>n>=BigInt(Number.MIN_SAFE_INTEGER)&&n<=BigInt(Number.MAX_SAFE_INTEGER);
+      if(!safe(nextCash)||!safe(nextRealized))throw Error('Wynik sprzedaży przekracza bezpieczny zakres obliczeń.');
       p.quantity -= o.quantity;
       p.basis -= basis;
-      s.cash += value - cost;
-      s.realized += value - cost - basis;
+      s.cash = Number(nextCash);
+      s.realized = Number(nextRealized);
       if (!p.quantity) delete s.positions[o.symbol];
     }
     o.status = "Wykonane";
